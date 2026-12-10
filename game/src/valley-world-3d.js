@@ -38,6 +38,7 @@ function placeMesh(parent, geo, mat, pos, opts = {}) {
   return m;
 }
 
+const P = placeMesh;
 const gBox = (...a) => new THREE.BoxGeometry(...a);
 const gCyl = (...a) => new THREE.CylinderGeometry(...a);
 const gSph = (...a) => new THREE.SphereGeometry(...a);
@@ -250,8 +251,12 @@ export class ValleyWorld3D {
     this.lanternLights = [];
     this.windowEmissiveMaterials = [];
     this.festivalProps = new THREE.Group();
+    this.aqueductWaterGroup = new THREE.Group();
+    this.greenhouseFrame = new THREE.Group();
     this.plotBases = new Map();
+    this.seasonalMats = {};
     this.currentMood = 'sunlit';
+    this.currentSeason = 'spring';
 
     this.setupLightingAndSky();
     this.buildValleyTerrain();
@@ -270,24 +275,23 @@ export class ValleyWorld3D {
   }
 
   buildSharedMaterials() {
-    const std = (props) => mStd(props);
     return {
-      grass: std({ map: this.textures.grass, roughness: 0.92, metalness: 0.02 }),
-      hillGrass: std({ color: '#649844', roughness: 0.95 }),
-      distantHill: std({ color: '#58875a', roughness: 0.96 }),
-      stone: std({ map: this.textures.stone, roughness: 0.88, metalness: 0.03 }),
-      stucco: std({ color: '#f5ead3', roughness: 0.85 }),
-      terracotta: std({ map: this.textures.terracotta, roughness: 0.72, metalness: 0.05 }),
-      timber: std({ map: this.textures.timber, roughness: 0.82 }),
-      darkTimber: std({ color: '#5d391e', roughness: 0.86 }),
-      copper: std({ color: '#d4743b', roughness: 0.28, metalness: 0.78 }),
-      brass: std({ color: '#dfb24d', roughness: 0.34, metalness: 0.7 }),
-      water: std({ map: this.textures.water, color: '#6ad2e8', roughness: 0.16, metalness: 0.18, transparent: true, opacity: 0.88 }),
-      soilDry: std({ map: this.textures.soilDry, roughness: 0.95 }),
-      soilWet: std({ map: this.textures.soilWet, roughness: 0.56, metalness: 0.06 }),
-      untilled: std({ color: '#709e47', roughness: 0.94 }),
-      lockedSoil: std({ color: '#8f9e6e', roughness: 0.96 }),
-      creamCloth: std({ color: '#fbf3dd', roughness: 0.85, side: THREE.DoubleSide }),
+      grass: mStd({ map: this.textures.grass, roughness: 0.92, metalness: 0.02 }),
+      hillGrass: mStd({ color: '#649844', roughness: 0.95 }),
+      distantHill: mStd({ color: '#58875a', roughness: 0.96 }),
+      stone: mStd({ map: this.textures.stone, roughness: 0.88, metalness: 0.03 }),
+      stucco: mStd({ color: '#f5ead3', roughness: 0.85 }),
+      terracotta: mStd({ map: this.textures.terracotta, roughness: 0.72, metalness: 0.05 }),
+      timber: mStd({ map: this.textures.timber, roughness: 0.82 }),
+      darkTimber: mStd({ color: '#5d391e', roughness: 0.86 }),
+      copper: mStd({ color: '#d4743b', roughness: 0.28, metalness: 0.78 }),
+      brass: mStd({ color: '#dfb24d', roughness: 0.34, metalness: 0.7 }),
+      water: mStd({ map: this.textures.water, color: '#6ad2e8', roughness: 0.16, metalness: 0.18, transparent: true, opacity: 0.88 }),
+      soilDry: mStd({ map: this.textures.soilDry, roughness: 0.95 }),
+      soilWet: mStd({ map: this.textures.soilWet, roughness: 0.56, metalness: 0.06 }),
+      untilled: mStd({ color: '#709e47', roughness: 0.94 }),
+      lockedSoil: mStd({ color: '#8f9e6e', roughness: 0.96 }),
+      creamCloth: mStd({ color: '#fbf3dd', roughness: 0.85, side: THREE.DoubleSide }),
       glass: new THREE.MeshPhysicalMaterial({ color: '#b7e7f5', roughness: 0.12, metalness: 0.1, transparent: true, opacity: 0.42 }),
     };
   }
@@ -313,66 +317,53 @@ export class ValleyWorld3D {
     this.rimLight.position.set(-14, 9, -12);
     this.scene.add(this.rimLight);
 
-    this.sunDisc = placeMesh(this.scene, new THREE.CircleGeometry(3.2, 24), mBas({ color: '#fff2ba', fog: false }), [16, 15, -45]);
+    this.sunDisc = P(this.scene, new THREE.CircleGeometry(1.95, 24), mBas({ color: '#fff2ba', fog: false }), [14, 10.5, -45]);
     this.sunDisc.lookAt(0, 0, 0);
   }
 
   buildValleyTerrain() {
-    const M = this.materials;
-    placeMesh(this.worldGroup, new THREE.PlaneGeometry(76, 76), M.grass, [0, -0.04, 0], { r: [-Math.PI / 2, 0, 0], recv: true });
-
+    const M = this.materials, W = this.worldGroup;
+    P(W, new THREE.PlaneGeometry(76, 76), M.grass, [0, -0.04, 0], { r: [-Math.PI / 2, 0, 0], recv: true });
     const slabMat = mStd({ color: '#d7cab1', roughness: 0.9 });
-    const pathPts = [
-      [-1.5, 0.01, 7.6], [-2.8, 0.01, 7.5], [-4.4, 0.01, 7.2], [-6.0, 0.01, 6.7], [-7.6, 0.01, 6.0],
-      [2.1, 0.01, 1.3], [3.2, 0.01, 1.2], [5.4, 0.01, 1.1], [6.2, 0.21, 0.4], [6.8, 0.21, -0.3],
-      [7.8, 0.21, 0.2], [8.6, 0.21, -0.4], [5.8, 0.01, 3.0], [6.8, 0.01, 3.8],
-    ];
-    pathPts.forEach((p, i) => placeMesh(this.worldGroup, gCyl(0.45 + (i % 3) * 0.09, 0.52, 0.07, 7), slabMat, p, { recv: true }));
-
-    placeMesh(this.worldGroup, gCyl(4.6, 5.4, 1.24, 12), M.grass, [8.6, 0.58, -6.2], { cast: true, recv: true });
-    placeMesh(this.worldGroup, gCyl(4.68, 5.25, 1.16, 12), M.stone, [8.6, 0.54, -6.2], { recv: true });
-    placeMesh(this.worldGroup, gBox(6.3, 0.26, 5.8), M.stone, [8.1, 0.07, 0.1], { cast: true, recv: true });
-    placeMesh(this.worldGroup, gBox(6.0, 0.05, 5.5), M.grass, [8.1, 0.2, 0.1], { recv: true });
+    [[-1.5, 0.01, 7.6], [-2.8, 0.01, 7.5], [-4.4, 0.01, 7.2], [-6.0, 0.01, 6.7], [-7.6, 0.01, 6.0], [2.1, 0.01, 1.3], [3.2, 0.01, 1.2], [5.4, 0.01, 1.1], [6.2, 0.21, 0.4], [6.8, 0.21, -0.3], [7.8, 0.21, 0.2], [8.6, 0.21, -0.4], [5.8, 0.01, 3.0], [6.8, 0.01, 3.8]]
+      .forEach((p, i) => P(W, gCyl(0.45 + (i % 3) * 0.09, 0.52, 0.07, 7), slabMat, p, { recv: true }));
+    P(W, gCyl(4.6, 5.4, 1.24, 12), M.grass, [8.6, 0.58, -6.2], { cast: true, recv: true });
+    P(W, gCyl(4.68, 5.25, 1.16, 12), M.stone, [8.6, 0.54, -6.2], { recv: true });
+    P(W, gBox(6.3, 0.26, 5.8), M.stone, [8.1, 0.07, 0.1], { cast: true, recv: true });
+    P(W, gBox(6.0, 0.05, 5.5), M.grass, [8.1, 0.2, 0.1], { recv: true });
   }
 
   buildTerracePlatforms() {
-    const M = this.materials;
-    const tiers = [
+    const M = this.materials, W = this.worldGroup;
+    for (const t of [
       { wall: [8.5, 0.24, 8.2], wp: [-1.53, -0.06, 3.52], top: [8.05, 0.08, 7.75], tp: [-1.53, 0.02, 3.52], cast: false },
       { wall: [11.6, 1.06, 5.8], wp: [-4.35, 0.47, -2.7], top: [11.15, 0.09, 5.35], tp: [-4.35, 1.0, -2.7], cast: true },
       { wall: [14.0, 2.16, 4.7], wp: [-4.8, 1.02, -7.8], top: [13.5, 0.1, 4.25], tp: [-4.8, 2.1, -7.8], cast: true },
-    ];
-    for (const t of tiers) {
-      placeMesh(this.worldGroup, gBox(...t.wall), M.stone, t.wp, { cast: t.cast, recv: true });
-      placeMesh(this.worldGroup, gBox(...t.top), M.grass, t.tp, { recv: true });
+    ]) {
+      P(W, gBox(...t.wall), M.stone, t.wp, { cast: t.cast, recv: true });
+      P(W, gBox(...t.top), M.grass, t.tp, { recv: true });
     }
-
     const addStairs = (x, baseY, startZ, stepH, stepD) => {
-      for (let i = 0; i < 4; i++) {
-        placeMesh(this.worldGroup, gBox(1.75, stepH * (i + 1), stepD), M.stone, [x, baseY + stepH * (i + 1) * 0.5, startZ - i * stepD], { cast: true, recv: true });
-      }
+      for (let i = 0; i < 4; i++) P(W, gBox(1.75, stepH * (i + 1), stepD), M.stone, [x, baseY + stepH * (i + 1) * 0.5, startZ - i * stepD], { cast: true, recv: true });
     };
     addStairs(-1.55, 0.0, 0.48, 0.26, 0.25);
     addStairs(-2.45, 1.0, -5.25, 0.28, 0.26);
-
-    // Cedar aqueduct irrigation channels
     for (const [x, y, z, len] of [[-1.5, 1.12, -5.45, 8.8], [-1.2, 0.16, 0.05, 8.2]]) {
-      placeMesh(this.worldGroup, gBox(len, 0.18, 0.28), M.timber, [x, y, z], { cast: true });
-      placeMesh(this.worldGroup, gBox(len - 0.2, 0.06, 0.16), M.water, [x, y + 0.08, z]);
+      P(W, gBox(len, 0.18, 0.28), M.timber, [x, y, z], { cast: true });
+      P(this.aqueductWaterGroup, gBox(len - 0.2, 0.06, 0.16), M.water, [x, y + 0.08, z]);
     }
-
-    // 36 raised framed soil plot beds
-    const frameGeo = gBox(1.62, 0.11, 1.62);
-    const padGeo = gBox(1.48, 0.14, 1.48);
+    this.aqueductWaterGroup.visible = false;
+    W.add(this.aqueductWaterGroup);
+    const frameGeo = gBox(1.62, 0.11, 1.62), padGeo = gBox(1.48, 0.14, 1.48);
     let id = 0;
     for (const tier of TERRACE_TIERS) {
       for (let r = 0; r < tier.rows; r++) {
         for (let c = 0; c < tier.cols; c++) {
           const g = new THREE.Group();
           g.position.set(Number((tier.startX + c * tier.spacing).toFixed(2)), tier.y, Number((tier.startZ + r * tier.spacing).toFixed(2)));
-          const frame = placeMesh(g, frameGeo, M.darkTimber, [0, 0.04, 0], { recv: true });
-          const pad = placeMesh(g, padGeo, M.untilled, [0, 0.07, 0], { recv: true, data: { kind: 'plot', plotId: id } });
-          this.worldGroup.add(g);
+          const frame = P(g, frameGeo, M.darkTimber, [0, 0.04, 0], { recv: true });
+          const pad = P(g, padGeo, M.untilled, [0, 0.07, 0], { recv: true, data: { kind: 'plot', plotId: id } });
+          W.add(g);
           this.plotBases.set(id++, { group: g, pad, frame });
         }
       }
@@ -380,360 +371,294 @@ export class ValleyWorld3D {
   }
 
   buildBrookAndWaterwheel() {
-    const M = this.materials;
-    placeMesh(this.worldGroup, gBox(1.65, 0.12, 5.2), M.water, [2.9, 1.98, -8.8]);
-    placeMesh(this.worldGroup, gBox(1.45, 2.15, 0.36), M.water, [2.95, 0.95, -5.85], { r: [0.18, 0, 0] });
-
+    const M = this.materials, W = this.worldGroup;
+    P(W, gBox(1.65, 0.12, 5.2), M.water, [2.9, 1.98, -8.8]);
+    P(W, gBox(1.45, 2.15, 0.36), M.water, [2.95, 0.95, -5.85], { r: [0.18, 0, 0] });
     const foamMat = mStd({ color: '#e9fbff', roughness: 0.45, transparent: true, opacity: 0.86 });
-    for (let i = 0; i < 6; i++) {
-      placeMesh(this.worldGroup, gSph(0.28 + (i % 3) * 0.11, 10, 8), foamMat, [2.4 + i * 0.24, 0.08, -5.4 + Math.sin(i * 1.9) * 0.25], { s: [1.2, 0.42, 1.1] });
+    for (let i = 0; i < 6; i++) P(W, gSph(0.28 + (i % 3) * 0.11, 10, 8), foamMat, [2.4 + i * 0.24, 0.08, -5.4 + Math.sin(i * 1.9) * 0.25], { s: [1.2, 0.42, 1.1] });
+    for (const [x, z, len, rot, w] of [[3.05, -4.1, 3.4, 0.08, 1.75], [3.35, -1.1, 3.5, 0.11, 1.85], [3.72, 2.0, 3.6, 0.12, 1.95], [4.18, 5.2, 3.7, 0.14, 2.05], [4.72, 8.6, 3.9, 0.15, 2.15]]) {
+      P(W, gBox(w + 0.55, 0.14, len + 0.2), M.stone, [x, -0.05, z], { r: [0, rot, 0], recv: true });
+      P(W, gBox(w, 0.1, len + 0.25), M.water, [x, 0.03, z], { r: [0, rot, 0], recv: true });
     }
-
-    const segs = [[3.05, -4.1, 3.4, 0.08, 1.75], [3.35, -1.1, 3.5, 0.11, 1.85], [3.72, 2.0, 3.6, 0.12, 1.95], [4.18, 5.2, 3.7, 0.14, 2.05], [4.72, 8.6, 3.9, 0.15, 2.15]];
-    for (const [x, z, len, rot, w] of segs) {
-      placeMesh(this.worldGroup, gBox(w + 0.55, 0.14, len + 0.2), M.stone, [x, -0.05, z], { r: [0, rot, 0], recv: true });
-      placeMesh(this.worldGroup, gBox(w, 0.1, len + 0.25), M.water, [x, 0.03, z], { r: [0, rot, 0], recv: true });
-    }
-
-    // Moss-capped creek boulders & river reeds
-    const rockMat = mStd({ color: '#9c9586', roughness: 0.92 });
-    const mossMat = mStd({ color: '#5c8a3e', roughness: 0.88 });
-    const reedMat = mStd({ color: '#4d8739', roughness: 0.84 });
-    const catMat = mStd({ color: '#6b3e22', roughness: 0.85 });
+    const rockMat = mStd({ color: '#9c9586', roughness: 0.92 }), mossMat = mStd({ color: '#5c8a3e', roughness: 0.88 });
+    const reedMat = mStd({ color: '#4d8739', roughness: 0.84 }), catMat = mStd({ color: '#6b3e22', roughness: 0.85 });
     for (const [rx, ry, rz, rs] of [[2.1, 0.22, -5.2, 0.48], [3.95, 0.24, -4.6, 0.54], [2.25, 0.2, -2.1, 0.4], [4.55, 0.22, -0.1, 0.44], [2.75, 0.2, 3.6, 0.42], [5.15, 0.24, 6.0, 0.46], [2.05, 1.98, -6.2, 0.42], [3.85, 1.98, -6.1, 0.46]]) {
-      placeMesh(this.worldGroup, new THREE.DodecahedronGeometry(rs, 1), rockMat, [rx, ry, rz], { s: [1.22, 0.72, 1.04], cast: true, recv: true });
-      placeMesh(this.worldGroup, gSph(rs * 0.65, 8, 6), mossMat, [rx, ry + rs * 0.42, rz], { s: [1.15, 0.35, 1.0] });
+      P(W, new THREE.DodecahedronGeometry(rs, 1), rockMat, [rx, ry, rz], { s: [1.22, 0.72, 1.04], cast: true, recv: true });
+      P(W, gSph(rs * 0.65, 8, 6), mossMat, [rx, ry + rs * 0.42, rz], { s: [1.15, 0.35, 1.0] });
     }
     for (const [rx, ry, rz] of [[2.35, 0, -3.2], [4.35, 0, -2.4], [2.75, 0, 2.7], [4.95, 0, 4.4], [3.15, 0, 6.8]]) {
       for (let b = 0; b < 5; b++) {
-        const ang = (b / 5) * Math.PI * 2, h = 0.65 + (b % 3) * 0.22;
-        const bx = rx + Math.cos(ang) * 0.16, bz = rz + Math.sin(ang) * 0.16;
-        placeMesh(this.worldGroup, gCyl(0.025, 0.04, h, 5), reedMat, [bx, ry + h * 0.5, bz], { r: [0, 0, (b - 2) * 0.08] });
-        if (b % 2 === 0) placeMesh(this.worldGroup, new THREE.CapsuleGeometry(0.042, 0.14, 4, 6), catMat, [bx, ry + h + 0.05, bz]);
+        const ang = (b / 5) * Math.PI * 2, h = 0.65 + (b % 3) * 0.22, bx = rx + Math.cos(ang) * 0.16, bz = rz + Math.sin(ang) * 0.16;
+        P(W, gCyl(0.025, 0.04, h, 5), reedMat, [bx, ry + h * 0.5, bz], { r: [0, 0, (b - 2) * 0.08] });
+        if (b % 2 === 0) P(W, new THREE.CapsuleGeometry(0.042, 0.14, 4, 6), catMat, [bx, ry + h + 0.05, bz]);
       }
     }
-
-    // Turning Wooden Waterwheel + splash particles
-    const wh = new THREE.Group();
-    wh.position.set(2.45, 1.15, -4.5);
-    placeMesh(wh, gBox(0.95, 2.2, 1.45), M.stone, [-0.75, -0.1, 0], { cast: true, recv: true });
+    const wh = new THREE.Group(); wh.position.set(2.45, 1.15, -4.5);
+    P(wh, gBox(0.95, 2.2, 1.45), M.stone, [-0.75, -0.1, 0], { cast: true, recv: true });
     const wg = new THREE.Group();
-    placeMesh(wg, new THREE.TorusGeometry(1.18, 0.09, 10, 24), M.darkTimber, [0, 0, 0], { r: [0, Math.PI / 2, 0], cast: true });
-    placeMesh(wg, new THREE.TorusGeometry(0.92, 0.07, 8, 20), M.timber, [0, 0, 0], { r: [0, Math.PI / 2, 0] });
-    placeMesh(wg, gCyl(0.22, 0.22, 0.72, 12), M.darkTimber, [0, 0, 0], { r: [0, 0, Math.PI / 2] });
+    P(wg, new THREE.TorusGeometry(1.18, 0.09, 10, 24), M.darkTimber, [0, 0, 0], { r: [0, Math.PI / 2, 0], cast: true });
+    P(wg, new THREE.TorusGeometry(0.92, 0.07, 8, 20), M.timber, [0, 0, 0], { r: [0, Math.PI / 2, 0] });
+    P(wg, gCyl(0.22, 0.22, 0.72, 12), M.darkTimber, [0, 0, 0], { r: [0, 0, Math.PI / 2] });
     for (let i = 0; i < 10; i++) {
       const a = (i / 10) * Math.PI * 2;
-      placeMesh(wg, gBox(0.56, 0.08, 0.34), M.timber, [0, Math.cos(a) * 1.1, Math.sin(a) * 1.1], { r: [-a, 0, 0], cast: true });
-      if (i % 2 === 0) placeMesh(wg, gBox(0.1, 2.3, 0.1), M.darkTimber, [0, 0, 0], { r: [a, 0, 0] });
+      P(wg, gBox(0.56, 0.08, 0.34), M.timber, [0, Math.cos(a) * 1.1, Math.sin(a) * 1.1], { r: [-a, 0, 0], cast: true });
+      if (i % 2 === 0) P(wg, gBox(0.1, 2.3, 0.1), M.darkTimber, [0, 0, 0], { r: [a, 0, 0] });
     }
-    wh.add(wg);
-    this.waterwheel = wg;
-    this.worldGroup.add(wh);
-
+    wh.add(wg); this.waterwheel = wg; W.add(wh);
     const dropMat = mBas({ color: '#e4f9ff', transparent: true, opacity: 0.75 });
-    for (let i = 0; i < 12; i++) {
-      this.splashDrops.push(placeMesh(this.worldGroup, gSph(0.08, 6, 6), dropMat, [2.5, 0.2, -4.1], { data: { phase: i * 0.55 } }));
-    }
-
-    // Arched Timber Footbridge
-    const br = new THREE.Group();
-    br.position.set(3.65, 0.14, 1.2);
-    br.rotation.y = -0.1;
-    for (let i = -4; i <= 4; i++) {
-      placeMesh(br, gBox(0.32, 0.1, 1.7), M.timber, [i * 0.34, Math.cos((i / 4) * 1.15) * 0.36, 0], { cast: true, recv: true });
-    }
+    for (let i = 0; i < 12; i++) this.splashDrops.push(P(W, gSph(0.08, 6, 6), dropMat, [2.5, 0.2, -4.1], { data: { phase: i * 0.55 } }));
+    const br = new THREE.Group(); br.position.set(3.65, 0.14, 1.2); br.rotation.y = -0.1;
+    for (let i = -4; i <= 4; i++) P(br, gBox(0.32, 0.1, 1.7), M.timber, [i * 0.34, Math.cos((i / 4) * 1.15) * 0.36, 0], { cast: true, recv: true });
     for (const s of [-0.78, 0.78]) {
-      for (const px of [-1.25, 0, 1.25]) placeMesh(br, gBox(0.12, 0.85, 0.12), M.darkTimber, [px, px === 0 ? 0.65 : 0.45, s], { cast: true });
-      placeMesh(br, gBox(2.7, 0.09, 0.09), M.darkTimber, [0, 0.92, s], { cast: true });
+      for (const px of [-1.25, 0, 1.25]) P(br, gBox(0.12, 0.85, 0.12), M.darkTimber, [px, px === 0 ? 0.65 : 0.45, s], { cast: true });
+      P(br, gBox(2.7, 0.09, 0.09), M.darkTimber, [0, 0.92, s], { cast: true });
     }
-    this.worldGroup.add(br);
+    W.add(br);
   }
 
   buildWindmill() {
-    const M = this.materials;
-    const mill = new THREE.Group();
+    const M = this.materials, mill = new THREE.Group();
     mill.position.set(-10.2, 2.1, -6.8);
-
-    placeMesh(mill, gCyl(1.22, 1.85, 4.9, 14), M.stone, [0, 2.45, 0], { cast: true, recv: true });
-    placeMesh(mill, gCyl(1.18, 1.32, 1.15, 14), M.stucco, [0, 4.65, 0], { cast: true });
-    placeMesh(mill, gCone(1.52, 1.9, 14), M.terracotta, [0, 6.1, 0], { cast: true });
-    placeMesh(mill, gCyl(0.05, 0.08, 0.65, 8), M.brass, [0, 7.2, 0]);
-    placeMesh(mill, gCyl(1.92, 1.86, 0.16, 14), M.timber, [0, 2.25, 0], { cast: true });
-    placeMesh(mill, gBox(0.78, 1.32, 0.24), M.darkTimber, [0.82, 0.66, 1.48], { r: [0, 0.52, 0] });
-
+    P(mill, gCyl(1.22, 1.85, 4.9, 14), M.stone, [0, 2.45, 0], { cast: true, recv: true });
+    P(mill, gCyl(1.18, 1.32, 1.15, 14), M.stucco, [0, 4.65, 0], { cast: true });
+    P(mill, gCone(1.52, 1.9, 14), M.terracotta, [0, 6.1, 0], { cast: true });
+    P(mill, gCyl(0.05, 0.08, 0.65, 8), M.brass, [0, 7.2, 0]);
+    P(mill, gCyl(1.92, 1.86, 0.16, 14), M.timber, [0, 2.25, 0], { cast: true });
+    P(mill, gBox(0.78, 1.32, 0.24), M.darkTimber, [0.82, 0.66, 1.48], { r: [0, 0.52, 0] });
     const winMat = mStd({ color: '#ffdf8c', emissive: '#ff9d2e', emissiveIntensity: 0.45, roughness: 0.3 });
     this.windowEmissiveMaterials.push(winMat);
-    placeMesh(mill, gBox(0.54, 0.68, 0.18), winMat, [0.75, 3.65, 1.16], { r: [0, 0.55, 0] });
-    placeMesh(mill, gCyl(0.68, 0.68, 0.24, 16), M.stone, [2.05, 0.14, 1.35], { cast: true });
-
+    P(mill, gBox(0.54, 0.68, 0.18), winMat, [0.75, 3.65, 1.16], { r: [0, 0.55, 0] });
+    P(mill, gCyl(0.68, 0.68, 0.24, 16), M.stone, [2.05, 0.14, 1.35], { cast: true });
     const sackMat = mStd({ color: '#ead8b2', roughness: 0.9 });
-    for (const [sx, sz] of [[1.95, 0.45], [2.38, 0.72]]) {
-      placeMesh(mill, gSph(0.32, 10, 8), sackMat, [sx, 0.34, sz], { s: [0.95, 1.25, 0.85], cast: true });
-    }
-
-    // Rotating 4-sail rotor
-    const pivot = new THREE.Group();
-    pivot.position.set(0.92, 4.7, 1.02);
-    pivot.rotation.y = 0.68;
-    placeMesh(pivot, gCyl(0.26, 0.32, 0.72, 10), M.darkTimber, [0, 0, 0], { r: [Math.PI / 2, 0, 0] });
-
-    const blades = new THREE.Group();
-    blades.position.z = 0.28;
+    for (const [sx, sz] of [[1.95, 0.45], [2.38, 0.72]]) P(mill, gSph(0.32, 10, 8), sackMat, [sx, 0.34, sz], { s: [0.95, 1.25, 0.85], cast: true });
+    const pivot = new THREE.Group(); pivot.position.set(0.92, 4.7, 1.02); pivot.rotation.y = 0.68;
+    P(pivot, gCyl(0.26, 0.32, 0.72, 10), M.darkTimber, [0, 0, 0], { r: [Math.PI / 2, 0, 0] });
+    const blades = new THREE.Group(); blades.position.z = 0.28;
     for (let i = 0; i < 4; i++) {
-      const arm = new THREE.Group();
-      arm.rotation.z = (i * Math.PI) / 2;
-      placeMesh(arm, gBox(0.12, 3.65, 0.12), M.darkTimber, [0, 1.82, 0], { cast: true });
-      placeMesh(arm, new THREE.PlaneGeometry(0.86, 2.75), M.creamCloth, [0.46, 2.08, 0.04], { r: [0, 0.16, 0], cast: true });
-      placeMesh(arm, new THREE.PlaneGeometry(0.86, 0.24), M.terracotta, [0.46, 3.24, 0.05], { r: [0, 0.16, 0] });
+      const arm = new THREE.Group(); arm.rotation.z = (i * Math.PI) / 2;
+      P(arm, gBox(0.12, 3.65, 0.12), M.darkTimber, [0, 1.82, 0], { cast: true });
+      P(arm, new THREE.PlaneGeometry(0.86, 2.75), M.creamCloth, [0.46, 2.08, 0.04], { r: [0, 0.16, 0], cast: true });
+      P(arm, new THREE.PlaneGeometry(0.86, 0.24), M.terracotta, [0.46, 3.24, 0.05], { r: [0, 0.16, 0] });
       blades.add(arm);
     }
-    pivot.add(blades);
-    mill.add(pivot);
-    placeMesh(mill, gCyl(2.3, 2.3, 5.4, 10), mBas({ visible: false }), [0, 2.7, 0], { data: { kind: 'station', stationId: 'windmill' } });
-    this.windmillBlades = blades;
-    this.worldGroup.add(mill);
+    pivot.add(blades); mill.add(pivot);
+    P(mill, gCyl(2.3, 2.3, 5.4, 10), mBas({ visible: false }), [0, 2.7, 0], { data: { kind: 'station', stationId: 'windmill' } });
+    this.windmillBlades = blades; this.worldGroup.add(mill);
   }
 
   buildFarmhouse() {
-    const M = this.materials;
-    const h = new THREE.Group();
-    h.position.set(8.6, 1.2, -6.2);
-    h.rotation.y = -0.34;
-
-    placeMesh(h, gBox(4.8, 0.65, 3.8), M.stone, [0, 0.32, 0], { cast: true, recv: true });
-    placeMesh(h, gBox(4.5, 2.35, 3.5), M.stucco, [0, 1.75, 0], { cast: true, recv: true });
-    for (const bx of [-2.22, 2.22]) for (const bz of [-1.72, 1.72]) placeMesh(h, gBox(0.18, 2.4, 0.18), M.darkTimber, [bx, 1.75, bz]);
-
-    placeMesh(h, gBox(5.2, 0.22, 2.55), M.terracotta, [0, 3.45, 0.96], { r: [0.56, 0, 0], cast: true });
-    placeMesh(h, gBox(5.2, 0.22, 2.55), M.terracotta, [0, 3.45, -0.96], { r: [-0.56, 0, 0], cast: true });
-    placeMesh(h, gCyl(0.16, 0.16, 5.25, 8), M.terracotta, [0, 4.12, 0], { r: [0, 0, Math.PI / 2] });
-
-    const gs = new THREE.Shape();
-    gs.moveTo(-1.75, 0); gs.lineTo(1.75, 0); gs.lineTo(0, 1.18); gs.closePath();
-    placeMesh(h, new THREE.ExtrudeGeometry(gs, { depth: 4.46, bevelEnabled: false }), M.stucco, [-2.23, 2.9, 0], { r: [0, Math.PI / 2, 0] });
-    placeMesh(h, gBox(0.68, 1.9, 0.68), M.stone, [-1.35, 4.15, -0.5], { cast: true });
-
-    for (let i = 0; i < 6; i++) {
-      this.smokePuffs.push(placeMesh(this.worldGroup, gSph(0.24 + i * 0.05, 8, 8), mBas({ color: '#f8f2e8', transparent: true, opacity: 0.36 }), [7.35, 6.2, -6.7], { data: { phase: i * 1.05 } }));
-    }
-
-    placeMesh(h, gBox(2.2, 0.24, 1.15), M.timber, [0, 0.35, 2.25], { recv: true });
-    placeMesh(h, gBox(0.92, 1.65, 0.16), M.darkTimber, [0, 1.35, 1.76]);
-    placeMesh(h, gBox(0.14, 1.55, 0.14), M.darkTimber, [1.02, 1.15, 2.68]);
-    placeMesh(h, gCone(0.18, 0.28, 10), M.brass, [1.02, 1.72, 2.68]);
-
+    const M = this.materials, h = new THREE.Group();
+    h.position.set(8.6, 1.2, -6.2); h.rotation.y = -0.34;
+    P(h, gBox(4.8, 0.65, 3.8), M.stone, [0, 0.32, 0], { cast: true, recv: true });
+    P(h, gBox(4.5, 2.35, 3.5), M.stucco, [0, 1.75, 0], { cast: true, recv: true });
+    for (const bx of [-2.22, 2.22]) for (const bz of [-1.72, 1.72]) P(h, gBox(0.18, 2.4, 0.18), M.darkTimber, [bx, 1.75, bz]);
+    P(h, gBox(5.2, 0.22, 2.55), M.terracotta, [0, 3.45, 0.96], { r: [0.56, 0, 0], cast: true });
+    P(h, gBox(5.2, 0.22, 2.55), M.terracotta, [0, 3.45, -0.96], { r: [-0.56, 0, 0], cast: true });
+    P(h, gCyl(0.16, 0.16, 5.25, 8), M.terracotta, [0, 4.12, 0], { r: [0, 0, Math.PI / 2] });
+    const gs = new THREE.Shape(); gs.moveTo(-1.75, 0); gs.lineTo(1.75, 0); gs.lineTo(0, 1.18); gs.closePath();
+    P(h, new THREE.ExtrudeGeometry(gs, { depth: 4.46, bevelEnabled: false }), M.stucco, [-2.23, 2.9, 0], { r: [0, Math.PI / 2, 0] });
+    P(h, gBox(0.68, 1.9, 0.68), M.stone, [-1.35, 4.15, -0.5], { cast: true });
+    for (let i = 0; i < 6; i++) this.smokePuffs.push(P(this.worldGroup, gSph(0.24 + i * 0.05, 8, 8), mBas({ color: '#f8f2e8', transparent: true, opacity: 0.36 }), [7.35, 6.2, -6.7], { data: { phase: i * 1.05 } }));
+    P(h, gBox(2.2, 0.24, 1.15), M.timber, [0, 0.35, 2.25], { recv: true });
+    P(h, gBox(0.92, 1.65, 0.16), M.darkTimber, [0, 1.35, 1.76]);
+    P(h, gBox(0.14, 1.55, 0.14), M.darkTimber, [1.02, 1.15, 2.68]);
+    P(h, gCone(0.18, 0.28, 10), M.brass, [1.02, 1.72, 2.68]);
     const winMat = mStd({ color: '#ffdf88', emissive: '#ffa133', emissiveIntensity: 0.55, roughness: 0.25 });
     this.windowEmissiveMaterials.push(winMat);
-    const flowerRed = mStd({ color: '#df3d33', roughness: 0.7 });
-    const leafMat = mStd({ color: '#458a3b', roughness: 0.85 });
-
+    const flowerRed = mStd({ color: '#df3d33', roughness: 0.7 }), leafMat = mStd({ color: '#458a3b', roughness: 0.85 });
     for (const wx of [-1.35, 1.35]) {
-      placeMesh(h, gBox(0.92, 0.94, 0.16), M.darkTimber, [wx, 1.85, 1.75]);
-      placeMesh(h, gBox(0.74, 0.76, 0.19), winMat, [wx, 1.85, 1.76]);
-      placeMesh(h, gBox(0.96, 0.24, 0.3), M.timber, [wx, 1.24, 1.9]);
+      P(h, gBox(0.92, 0.94, 0.16), M.darkTimber, [wx, 1.85, 1.75]);
+      P(h, gBox(0.74, 0.76, 0.19), winMat, [wx, 1.85, 1.76]);
+      P(h, gBox(0.96, 0.24, 0.3), M.timber, [wx, 1.24, 1.9]);
       for (let f = -1; f <= 1; f++) {
-        placeMesh(h, gSph(0.15, 7, 6), leafMat, [wx + f * 0.24, 1.42, 1.92]);
-        placeMesh(h, gSph(0.08, 6, 6), flowerRed, [wx + f * 0.24, 1.51, 1.96]);
+        P(h, gSph(0.15, 7, 6), leafMat, [wx + f * 0.24, 1.42, 1.92]);
+        P(h, gSph(0.08, 6, 6), flowerRed, [wx + f * 0.24, 1.51, 1.96]);
       }
     }
-    placeMesh(h, gBox(0.18, 0.82, 0.96), winMat, [-2.26, 1.85, 0.1]);
+    P(h, gBox(0.18, 0.82, 0.96), winMat, [-2.26, 1.85, 0.1]);
+    P(h, gBox(5.2, 4.4, 4.4), mBas({ visible: false }), [0, 2.2, 0.3], { data: { kind: 'farmhouse' } });
     this.worldGroup.add(h);
   }
 
   buildGreenhouse() {
-    const M = this.materials;
-    const gh = new THREE.Group();
-    gh.position.set(-10.1, 1.0, -0.8);
-    gh.rotation.y = 0.14;
-    placeMesh(gh, gBox(3.6, 0.62, 4.4), M.stone, [0, 0.31, 0], { cast: true, recv: true });
-
-    const sapMat = mStd({ color: '#58b84e', roughness: 0.75 });
-    const bMat = mStd({ color: '#57b8ff', emissive: '#1e699e', emissiveIntensity: 0.2 });
+    const M = this.materials, gh = new THREE.Group();
+    gh.position.set(-10.1, 1.0, -0.8); gh.rotation.y = 0.14;
+    P(gh, gBox(3.6, 0.44, 4.4), M.stone, [0, 0.22, 0], { cast: true, recv: true });
+    P(gh, gBox(3.2, 0.06, 4.0), M.soilDry, [0, 0.45, 0], { recv: true });
+    const frame = this.greenhouseFrame;
+    const sapMat = mStd({ color: '#58b84e', roughness: 0.75, flatShading: true }), bMat = mStd({ color: '#57b8ff', emissive: '#1e699e', emissiveIntensity: 0.2 });
     for (const bx of [-0.95, 0.95]) {
-      placeMesh(gh, gBox(1.05, 0.42, 3.4), M.soilWet, [bx, 0.56, 0]);
+      P(frame, gBox(1.05, 0.42, 3.4), M.soilWet, [bx, 0.56, 0]);
       for (let z = -1.2; z <= 1.2; z += 0.8) {
-        placeMesh(gh, gSph(0.32, 8, 7), sapMat, [bx, 0.95, z]);
-        placeMesh(gh, gSph(0.11, 6, 6), bMat, [bx + 0.12, 1.15, z + 0.1]);
+        P(frame, new THREE.DodecahedronGeometry(0.32, 0), sapMat, [bx, 0.95, z]);
+        P(frame, gSph(0.11, 6, 6), bMat, [bx + 0.12, 1.15, z + 0.1]);
       }
     }
-    placeMesh(gh, gBox(3.45, 1.48, 4.25), M.glass, [0, 1.35, 0]);
-    placeMesh(gh, gCyl(1.74, 1.74, 4.26, 14, 1, false, 0, Math.PI), M.glass, [0, 2.08, 0], { r: [0, Math.PI / 2, Math.PI / 2] });
+    P(frame, gBox(3.45, 1.48, 4.25), M.glass, [0, 1.35, 0]);
+    P(frame, gCyl(1.74, 1.74, 4.26, 14, 1, false, 0, Math.PI), M.glass, [0, 2.08, 0], { r: [0, Math.PI / 2, Math.PI / 2] });
     for (let z = -2.1; z <= 2.15; z += 1.05) {
-      placeMesh(gh, new THREE.TorusGeometry(1.76, 0.055, 6, 16, Math.PI), M.brass, [0, 2.08, z]);
-      for (const sx of [-1.74, 1.74]) placeMesh(gh, gBox(0.08, 1.52, 0.08), M.brass, [sx, 1.34, z]);
+      P(frame, new THREE.TorusGeometry(1.76, 0.055, 6, 16, Math.PI), M.brass, [0, 2.08, z]);
+      for (const sx of [-1.74, 1.74]) P(frame, gBox(0.08, 1.52, 0.08), M.brass, [sx, 1.34, z]);
     }
-    this.lanternGlowMeshes.push(placeMesh(gh, gSph(0.2, 8, 8), mBas({ color: '#ffe59c' }), [0, 2.55, 0]));
-    this.worldGroup.add(gh);
+    this.lanternGlowMeshes.push(P(frame, gSph(0.2, 8, 8), mBas({ color: '#ffe59c' }), [0, 2.55, 0]));
+    frame.visible = false; gh.add(frame); this.worldGroup.add(gh);
   }
 
   buildArtisanCourtyard() {
-    const M = this.materials;
-    // Copper Preserves Kettle
-    const k = new THREE.Group();
-    k.position.set(6.4, 0.2, -1.4);
-    placeMesh(k, gCyl(0.92, 1.04, 0.56, 12), M.stone, [0, 0.28, 0], { cast: true, recv: true });
-    placeMesh(k, gCyl(0.65, 0.65, 0.14, 10), mBas({ color: '#ff6e24' }), [0, 0.56, 0]);
-    placeMesh(k, gSph(0.76, 14, 12, 0, Math.PI * 2, Math.PI * 0.25, Math.PI * 0.75), M.copper, [0, 0.98, 0], { cast: true });
-    placeMesh(k, new THREE.TorusGeometry(0.56, 0.07, 8, 18), M.brass, [0, 1.48, 0], { r: [Math.PI / 2, 0, 0] });
-    this.kettleBubbleSurface = placeMesh(k, new THREE.CircleGeometry(0.52, 14), mStd({ color: '#d8382c', emissive: '#6e160e', emissiveIntensity: 0.35, roughness: 0.25 }), [0, 1.42, 0], { r: [-Math.PI / 2, 0, 0] });
-    placeMesh(k, gBox(0.08, 1.25, 0.14), M.timber, [0.24, 1.75, 0.12], { r: [0, 0, -0.34] });
-    placeMesh(k, gBox(1.15, 0.85, 0.38), M.timber, [-1.15, 0.44, -0.55], { cast: true });
-    ['#e03c32', '#f2a429', '#7753e0', '#48a4e6'].forEach((col, j) => placeMesh(k, gCyl(0.11, 0.12, 0.28, 8), mStd({ color: col, roughness: 0.22 }), [-1.5 + j * 0.24, 0.98, -0.55]));
-    for (let i = 0; i < 6; i++) {
-      this.steamPuffs.push(placeMesh(this.worldGroup, gSph(0.16 + i * 0.03, 7, 7), mBas({ color: '#fff8ee', transparent: true, opacity: 0.45 }), [6.4, 1.7, -1.4], { data: { phase: i * 1.1 } }));
-    }
-    placeMesh(k, gCyl(1.3, 1.3, 2.2, 8), mBas({ visible: false }), [0, 1.1, 0], { data: { kind: 'station', stationId: 'kettle' } });
-    this.worldGroup.add(k);
+    const M = this.materials, W = this.worldGroup;
+    const k = new THREE.Group(); k.position.set(6.4, 0.2, -1.4);
+    P(k, gCyl(0.92, 1.04, 0.56, 12), M.stone, [0, 0.28, 0], { cast: true, recv: true });
+    P(k, gCyl(0.65, 0.65, 0.14, 10), mBas({ color: '#ff6e24' }), [0, 0.56, 0]);
+    P(k, gSph(0.76, 14, 12, 0, Math.PI * 2, Math.PI * 0.25, Math.PI * 0.75), M.copper, [0, 0.98, 0], { cast: true });
+    P(k, new THREE.TorusGeometry(0.56, 0.07, 8, 18), M.brass, [0, 1.48, 0], { r: [Math.PI / 2, 0, 0] });
+    this.kettleBubbleSurface = P(k, new THREE.CircleGeometry(0.52, 14), mStd({ color: '#d8382c', emissive: '#6e160e', emissiveIntensity: 0.35, roughness: 0.25 }), [0, 1.42, 0], { r: [-Math.PI / 2, 0, 0] });
+    P(k, gBox(0.08, 1.25, 0.14), M.timber, [0.24, 1.75, 0.12], { r: [0, 0, -0.34] });
+    P(k, gBox(1.15, 0.85, 0.38), M.timber, [-1.15, 0.44, -0.55], { cast: true });
+    ['#e03c32', '#f2a429', '#7753e0', '#48a4e6'].forEach((col, j) => P(k, gCyl(0.11, 0.12, 0.28, 8), mStd({ color: col, roughness: 0.22 }), [-1.5 + j * 0.24, 0.98, -0.55]));
+    for (let i = 0; i < 6; i++) this.steamPuffs.push(P(W, gSph(0.16 + i * 0.03, 7, 7), mBas({ color: '#fff8ee', transparent: true, opacity: 0.45 }), [6.4, 1.7, -1.4], { data: { phase: i * 1.1 } }));
+    P(k, gCyl(1.3, 1.3, 2.2, 8), mBas({ visible: false }), [0, 1.1, 0], { data: { kind: 'station', stationId: 'kettle' } });
+    W.add(k);
 
-    // Cedar Apiary + orbiting 3D bees
-    const ap = new THREE.Group();
-    ap.position.set(9.8, 0.2, -0.6);
-    const cedarMat = mStd({ color: '#d49a4c', roughness: 0.72 });
-    const honeyCap = mStd({ color: '#e8b954', roughness: 0.55 });
+    const ap = new THREE.Group(); ap.position.set(9.8, 0.2, -0.6);
+    const cedarMat = mStd({ color: '#d49a4c', roughness: 0.72 }), honeyCap = mStd({ color: '#e8b954', roughness: 0.55 });
     for (const [hx, hz] of [[-0.78, -0.25], [0.05, 0.18], [0.84, -0.22]]) {
-      placeMesh(ap, gBox(0.54, 0.26, 0.54), M.darkTimber, [hx, 0.13, hz]);
-      placeMesh(ap, gBox(0.66, 0.42, 0.66), cedarMat, [hx, 0.48, hz], { cast: true });
-      placeMesh(ap, gBox(0.62, 0.36, 0.62), honeyCap, [hx, 0.88, hz], { cast: true });
-      placeMesh(ap, gCone(0.55, 0.32, 4), M.terracotta, [hx, 1.2, hz], { r: [0, Math.PI / 4, 0], cast: true });
+      P(ap, gBox(0.54, 0.26, 0.54), M.darkTimber, [hx, 0.13, hz]);
+      P(ap, gBox(0.66, 0.42, 0.66), cedarMat, [hx, 0.48, hz], { cast: true });
+      P(ap, gBox(0.62, 0.36, 0.62), honeyCap, [hx, 0.88, hz], { cast: true });
+      P(ap, gCone(0.55, 0.32, 4), M.terracotta, [hx, 1.2, hz], { r: [0, Math.PI / 4, 0], cast: true });
     }
     const lavMat = mStd({ color: '#9462eb', roughness: 0.75 });
-    for (let i = 0; i < 6; i++) placeMesh(ap, gCone(0.14, 0.44, 6), lavMat, [-0.9 + i * 0.36, 0.26, 0.82]);
-
-    const beeMat = mBas({ color: '#ffd230' });
-    const wingMat = mBas({ color: '#ffffff', transparent: true, opacity: 0.8 });
+    for (let i = 0; i < 6; i++) P(ap, gCone(0.14, 0.44, 6), lavMat, [-0.9 + i * 0.36, 0.26, 0.82]);
+    const beeMat = mBas({ color: '#ffd230' }), wingMat = mBas({ color: '#ffffff', transparent: true, opacity: 0.8 });
     for (let b = 0; b < 8; b++) {
       const bee = new THREE.Group();
-      placeMesh(bee, gSph(0.065, 6, 6), beeMat, [0, 0, 0], { s: [1.3, 0.85, 0.85] });
-      placeMesh(bee, gBox(0.05, 0.02, 0.18), wingMat, [0, 0.06, 0]);
+      P(bee, gSph(0.065, 6, 6), beeMat, [0, 0, 0], { s: [1.3, 0.85, 0.85] });
+      P(bee, gBox(0.05, 0.02, 0.18), wingMat, [0, 0.06, 0]);
       bee.userData = { angle: (b / 8) * Math.PI * 2, radius: 0.95 + (b % 3) * 0.26, height: 1.3 + (b % 4) * 0.2 };
-      ap.add(bee);
-      this.bees.push(bee);
+      ap.add(bee); this.bees.push(bee);
     }
-    placeMesh(ap, gBox(2.6, 2.0, 2.0), mBas({ visible: false }), [0, 1.0, 0], { data: { kind: 'station', stationId: 'apiary' } });
-    this.worldGroup.add(ap);
+    P(ap, gBox(2.6, 2.0, 2.0), mBas({ visible: false }), [0, 1.0, 0], { data: { kind: 'station', stationId: 'apiary' } });
+    W.add(ap);
 
-    // Timber Loom Pavilion
-    const lm = new THREE.Group();
-    lm.position.set(7.6, 0.2, 1.8);
-    lm.rotation.y = -0.22;
-    for (const px of [-1.15, 1.15]) for (const pz of [-0.85, 0.85]) placeMesh(lm, gBox(0.14, 2.1, 0.14), M.darkTimber, [px, 1.05, pz], { cast: true });
-    placeMesh(lm, gBox(2.75, 0.16, 2.15), M.terracotta, [0, 2.16, 0], { r: [0.08, 0, 0], cast: true });
-    for (const fx of [-0.62, 0.62]) placeMesh(lm, gBox(0.12, 1.55, 0.12), M.timber, [fx, 0.82, 0]);
-    placeMesh(lm, gBox(1.42, 0.12, 0.16), M.timber, [0, 1.54, 0]);
-    placeMesh(lm, gBox(1.06, 1.02, 0.06), mStd({ color: '#d67442', roughness: 0.85 }), [0, 0.92, 0]);
-    placeMesh(lm, gBox(1.08, 0.22, 0.08), mStd({ color: '#f3cb65', roughness: 0.8 }), [0, 0.94, 0]);
-    this.loomShuttle = placeMesh(lm, gBox(0.32, 0.09, 0.18), M.brass, [0, 1.15, 0.09]);
-    placeMesh(lm, gCyl(0.36, 0.28, 0.42, 10), M.timber, [1.02, 0.22, 0.48]);
-    placeMesh(lm, gSph(0.32, 8, 8), M.creamCloth, [1.02, 0.46, 0.48]);
-    placeMesh(lm, gBox(2.6, 2.2, 2.1), mBas({ visible: false }), [0, 1.1, 0], { data: { kind: 'station', stationId: 'loom' } });
-    this.worldGroup.add(lm);
+    const lm = new THREE.Group(); lm.position.set(7.6, 0.2, 1.8); lm.rotation.y = -0.22;
+    for (const px of [-1.15, 1.15]) for (const pz of [-0.85, 0.85]) P(lm, gBox(0.14, 2.1, 0.14), M.darkTimber, [px, 1.05, pz], { cast: true });
+    P(lm, gBox(2.75, 0.16, 2.15), M.terracotta, [0, 2.16, 0], { r: [0.08, 0, 0], cast: true });
+    for (const fx of [-0.62, 0.62]) P(lm, gBox(0.12, 1.55, 0.12), M.timber, [fx, 0.82, 0]);
+    P(lm, gBox(1.42, 0.12, 0.16), M.timber, [0, 1.54, 0]);
+    P(lm, gBox(1.06, 1.02, 0.06), mStd({ color: '#d67442', roughness: 0.85 }), [0, 0.92, 0]);
+    P(lm, gBox(1.08, 0.22, 0.08), mStd({ color: '#f3cb65', roughness: 0.8 }), [0, 0.94, 0]);
+    this.loomShuttle = P(lm, gBox(0.32, 0.09, 0.18), M.brass, [0, 1.15, 0.09]);
+    P(lm, gCyl(0.36, 0.28, 0.42, 10), M.timber, [1.02, 0.22, 0.48]);
+    P(lm, gSph(0.32, 8, 8), M.creamCloth, [1.02, 0.46, 0.48]);
+    P(lm, gBox(2.1, 1.9, 1.7), mBas({ visible: false }), [0, 1.0, 0], { data: { kind: 'station', stationId: 'loom' } });
+    W.add(lm);
   }
 
   buildPastureAndFence() {
-    const M = this.materials;
-    const p = new THREE.Group();
+    const M = this.materials, p = new THREE.Group();
     const run = (x1, z1, x2, z2, n) => {
       const len = Math.hypot(x2 - x1, z2 - z1), ang = Math.atan2(x2 - x1, z2 - z1);
-      for (let i = 0; i <= n; i++) placeMesh(p, gBox(0.14, 0.92, 0.14), M.darkTimber, [x1 + (x2 - x1) * (i / n), 0.46, z1 + (z2 - z1) * (i / n)], { cast: true });
-      for (const ry of [0.34, 0.68]) placeMesh(p, gBox(0.08, 0.09, len), M.timber, [(x1 + x2) / 2, ry, (z1 + z2) / 2], { r: [0, ang, 0], cast: true });
+      for (let i = 0; i <= n; i++) P(p, gBox(0.14, 0.92, 0.14), M.darkTimber, [x1 + (x2 - x1) * (i / n), 0.46, z1 + (z2 - z1) * (i / n)], { cast: true });
+      for (const ry of [0.34, 0.68]) P(p, gBox(0.08, 0.09, len), M.timber, [(x1 + x2) / 2, ry, (z1 + z2) / 2], { r: [0, ang, 0], cast: true });
     };
-    run(6.9, 3.9, 11.2, 3.9, 4); run(11.2, 3.9, 11.2, 8.5, 4); run(5.4, 8.5, 11.2, 8.5, 5); run(5.4, 3.9, 5.4, 8.5, 4);
-
-    placeMesh(p, gBox(1.25, 0.42, 0.56), M.timber, [10.35, 0.22, 4.6], { cast: true });
-    placeMesh(p, gBox(1.06, 0.06, 0.4), M.water, [10.35, 0.4, 4.6]);
-    placeMesh(p, gCyl(0.45, 0.45, 0.85, 12), mStd({ color: '#e6bb54', roughness: 0.92 }), [10.2, 0.45, 7.6], { r: [0, 0, Math.PI / 2], cast: true });
-
-    const coop = new THREE.Group();
-    coop.position.set(6.15, 0, 7.85);
-    coop.rotation.y = 0.55;
-    placeMesh(coop, gBox(1.15, 0.88, 0.92), M.timber, [0, 0.44, 0], { cast: true });
-    placeMesh(coop, gCone(0.96, 0.58, 4), M.terracotta, [0, 1.15, 0], { r: [0, Math.PI / 4, 0], cast: true });
-    p.add(coop);
-    this.worldGroup.add(p);
+    run(7.2, 3.9, 11.2, 3.9, 4); run(11.2, 3.9, 11.2, 8.5, 4); run(5.4, 8.5, 11.2, 8.5, 5); run(5.4, 3.9, 5.4, 8.5, 4);
+    P(p, gBox(1.25, 0.42, 0.56), M.timber, [10.35, 0.22, 4.6], { cast: true });
+    P(p, gBox(1.06, 0.06, 0.4), M.water, [10.35, 0.4, 4.6]);
+    P(p, gCyl(0.45, 0.45, 0.85, 12), mStd({ color: '#e6bb54', roughness: 0.92 }), [10.2, 0.45, 7.6], { r: [0, 0, Math.PI / 2], cast: true });
+    const coop = new THREE.Group(); coop.position.set(6.15, 0, 7.85); coop.rotation.y = 0.55;
+    P(coop, gBox(1.15, 0.88, 0.92), M.timber, [0, 0.44, 0], { cast: true });
+    P(coop, gCone(0.96, 0.58, 4), M.terracotta, [0, 1.15, 0], { r: [0, Math.PI / 4, 0], cast: true });
+    p.add(coop); this.worldGroup.add(p);
   }
 
   buildMarketWharf() {
-    const M = this.materials;
-    const w = new THREE.Group();
-    w.position.set(-9.4, 0, 5.2);
-    w.rotation.y = 0.38;
-    placeMesh(w, gBox(3.8, 0.22, 3.0), M.stone, [0, 0.08, 0], { recv: true });
-    for (const px of [-1.25, 1.25]) for (const pz of [-0.75, 0.75]) placeMesh(w, gBox(0.12, 2.05, 0.12), M.darkTimber, [px, 1.1, pz], { cast: true });
-    placeMesh(w, gBox(2.65, 0.76, 0.92), M.timber, [0, 0.52, 0.35], { cast: true });
-    for (let s = 0; s < 5; s++) placeMesh(w, gBox(0.56, 0.1, 1.95), s % 2 === 0 ? M.terracotta : M.creamCloth, [-1.12 + s * 0.56, 2.18, 0.05], { r: [0.22, 0, 0], cast: true });
+    const M = this.materials, w = new THREE.Group();
+    w.position.set(-9.4, 0, 5.2); w.rotation.y = 0.38;
+    P(w, gBox(3.8, 0.22, 3.0), M.stone, [0, 0.08, 0], { recv: true });
+    for (const px of [-1.25, 1.25]) for (const pz of [-0.75, 0.75]) P(w, gBox(0.12, 2.05, 0.12), M.darkTimber, [px, 1.1, pz], { cast: true });
+    P(w, gBox(2.65, 0.76, 0.92), M.timber, [0, 0.52, 0.35], { cast: true });
+    for (let s = 0; s < 5; s++) P(w, gBox(0.56, 0.1, 1.95), s % 2 === 0 ? M.terracotta : M.creamCloth, [-1.12 + s * 0.56, 2.18, 0.05], { r: [0.22, 0, 0], cast: true });
     [[-0.78, '#efc448'], [-0.24, '#df3f32'], [0.3, '#9462eb'], [0.84, '#ea862a']].forEach(([cx, col]) => {
-      placeMesh(w, gBox(0.46, 0.26, 0.46), M.darkTimber, [cx, 1.02, 0.35]);
-      placeMesh(w, gSph(0.22, 8, 7), mStd({ color: col, roughness: 0.72 }), [cx, 1.18, 0.35], { s: [1.05, 0.75, 1.05] });
+      P(w, gBox(0.46, 0.26, 0.46), M.darkTimber, [cx, 1.02, 0.35]);
+      P(w, gSph(0.22, 8, 7), mStd({ color: col, roughness: 0.72 }), [cx, 1.18, 0.35], { s: [1.05, 0.75, 1.05] });
     });
-    placeMesh(w, gBox(1.05, 0.78, 0.85), M.timber, [1.85, 0.52, 0.45], { cast: true });
-    placeMesh(w, gBox(4.2, 2.4, 3.0), mBas({ visible: false }), [0, 1.2, 0], { data: { kind: 'wharf' } });
+    P(w, gBox(1.05, 0.78, 0.85), M.timber, [1.85, 0.52, 0.45], { cast: true });
+    P(w, gBox(4.2, 2.4, 3.0), mBas({ visible: false }), [0, 1.2, 0], { data: { kind: 'wharf' } });
     this.worldGroup.add(w);
-
-    const pumpMat = mStd({ color: '#ec8224', roughness: 0.65 });
-    for (const pos of [[-6.8, 0.25, 5.8], [-6.2, 0.2, 6.4], [-5.2, 0.25, 7.6], [1.8, 0.25, 7.2], [2.4, 0.22, 2.3], [5.4, 0.42, 2.6], [-7.5, 1.24, -0.3], [-1.0, 2.34, -5.6]]) {
-      placeMesh(this.festivalProps, gSph(0.32, 10, 8), pumpMat, pos, { s: [1.15, 0.78, 1.15], cast: true });
+    const pumpMat = mStd({ color: '#ec8224', roughness: 0.62, flatShading: true }), stemMat = mStd({ color: '#6b4523', roughness: 0.88 }), leafMat = mStd({ color: '#45873a', roughness: 0.8 });
+    for (const [fx, fy, fz, r] of [[-7.25, 0, 5.75, 0.34], [-7.78, 0, 6.28, 0.27], [-8.25, 0, 6.82, 0.31], [6.65, 1.2, -4.25, 0.31], [9.15, 1.2, -3.95, 0.29]]) {
+      P(this.festivalProps, gSph(r, 9, 7), pumpMat, [fx, fy + r * 0.72, fz], { s: [1.18, 0.78, 1.18], cast: true });
+      P(this.festivalProps, gCyl(0.035, 0.055, 0.18, 5), stemMat, [fx, fy + r * 1.48, fz], { r: [0.15, 0, 0.25] });
+      P(this.festivalProps, gSph(0.11, 6, 5), leafMat, [fx + 0.14, fy + r * 1.32, fz + 0.08], { s: [1.4, 0.28, 0.9] });
     }
-    this.festivalProps.visible = false;
-    this.worldGroup.add(this.festivalProps);
+    this.festivalProps.visible = false; this.worldGroup.add(this.festivalProps);
   }
 
   buildLanternGarlands() {
-    const M = this.materials;
+    const M = this.materials, W = this.worldGroup;
     this.lanternGlowMat = mStd({ color: '#ffdf8c', emissive: '#ff9d2b', emissiveIntensity: 0.65, roughness: 0.3 });
-    const posts = [[-6.2, 0, 6.6], [2.4, 0, 6.2], [2.6, 0, 0.3], [5.4, 0.2, -2.5], [10.6, 0.2, -2.2], [-7.4, 1, -5.2], [1.4, 1, -5.2], [-7.8, 2.1, -5.8], [1.8, 2.1, -5.8]];
-    for (const [x, y, z] of posts) {
-      placeMesh(this.worldGroup, gCyl(0.06, 0.08, 2.35, 7), M.darkTimber, [x, y + 1.18, z], { cast: true });
-      placeMesh(this.worldGroup, gBox(0.45, 0.07, 0.07), M.darkTimber, [x + 0.18, y + 2.24, z]);
-      this.lanternGlowMeshes.push(placeMesh(this.worldGroup, gSph(0.18, 9, 8), this.lanternGlowMat, [x + 0.35, y + 2.02, z], { s: [0.95, 1.25, 0.95] }));
+    for (const [x, y, z] of [[-6.2, 0, 6.6], [2.4, 0, 6.2], [2.6, 0, 0.3], [5.4, 0.2, -2.5], [10.6, 0.2, -2.2], [-7.4, 1, -5.2], [1.4, 1, -5.2], [-7.8, 2.1, -5.8], [1.8, 2.1, -5.8]]) {
+      P(W, gCyl(0.06, 0.08, 2.35, 7), M.darkTimber, [x, y + 1.18, z], { cast: true });
+      P(W, gBox(0.45, 0.07, 0.07), M.darkTimber, [x + 0.18, y + 2.24, z]);
+      this.lanternGlowMeshes.push(P(W, gSph(0.18, 9, 8), this.lanternGlowMat, [x + 0.35, y + 2.02, z], { s: [0.95, 1.25, 0.95] }));
     }
-
     this.garlandGroup = new THREE.Group();
-    const pairs = [
-      [[-7.4, 3.15, -5.2], [1.4, 3.15, -5.2]], [[-7.8, 4.25, -5.8], [1.8, 4.25, -5.8]],
-      [[2.6, 2.15, 0.3], [5.4, 2.35, -2.5]], [[5.4, 2.35, -2.5], [10.6, 2.35, -2.2]], [[-6.2, 2.2, 6.6], [-8.8, 2.2, 4.2]],
-    ];
-    for (const [a, b] of pairs) {
-      const pts = Array.from({ length: 9 }, (_, i) => {
-        const t = i / 8;
-        return new THREE.Vector3(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - Math.sin(t * Math.PI) * 0.45, a[2] + (b[2] - a[2]) * t);
-      });
+    for (const [a, b] of [[[-7.4, 3.15, -5.2], [1.4, 3.15, -5.2]], [[-7.8, 4.25, -5.8], [1.8, 4.25, -5.8]], [[2.6, 2.15, 0.3], [5.4, 2.35, -2.5]], [[5.4, 2.35, -2.5], [10.6, 2.35, -2.2]], [[-6.2, 2.2, 6.6], [-8.8, 2.2, 4.2]]]) {
+      const pts = Array.from({ length: 9 }, (_, i) => { const t = i / 8; return new THREE.Vector3(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - Math.sin(t * Math.PI) * 0.45, a[2] + (b[2] - a[2]) * t); });
       this.garlandGroup.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 12, 0.022, 4, false), M.darkTimber));
-      for (const idx of [2, 4, 6]) {
-        this.lanternGlowMeshes.push(placeMesh(this.garlandGroup, gSph(0.17, 9, 8), this.lanternGlowMat, [pts[idx].x, pts[idx].y - 0.14, pts[idx].z]));
-      }
+      for (const idx of [2, 4, 6]) this.lanternGlowMeshes.push(P(this.garlandGroup, gSph(0.17, 9, 8), this.lanternGlowMat, [pts[idx].x, pts[idx].y - 0.14, pts[idx].z]));
     }
-    this.worldGroup.add(this.garlandGroup);
-
+    W.add(this.garlandGroup);
     for (const pos of [[-1.8, 3.1, 4.5], [7.6, 2.6, -0.4], [-5.0, 4.2, -5.8], [7.4, 3.4, -4.6], [-9.0, 2.6, 4.8]]) {
-      const pl = new THREE.PointLight('#ff9f3f', 0.4, 14, 1.6);
-      pl.position.set(...pos);
-      this.worldGroup.add(pl);
-      this.lanternLights.push(pl);
+      const pl = new THREE.PointLight('#ff9f3f', 0.4, 14, 1.6); pl.position.set(...pos); W.add(pl); this.lanternLights.push(pl);
     }
   }
 
   buildTreesAndHills() {
     const M = this.materials;
-    for (const [hx, hy, hz, rx, ry, rz, far] of [[-16, -1.6, -18, 12, 5.2, 8, false], [-2, -1.8, -21, 15, 6.2, 9, false], [15, -1.5, -18, 13, 5.6, 8, false], [-22, -1.4, -5, 9, 4.2, 10, false], [22, -1.4, -4, 9, 4.0, 10, false], [-8, -2.2, -31, 22, 9.2, 11, true], [14, -2.2, -32, 24, 9.8, 12, true]]) {
+    for (const [hx, hy, hz, rx, ry, rz, far] of [[-16, -1.6, -18, 12, 4.4, 8, false], [-2, -1.8, -21, 15, 4.9, 9, false], [15, -1.5, -18, 13, 4.6, 8, false], [-22, -1.4, -5, 9, 3.8, 10, false], [22, -1.4, -4, 9, 3.6, 10, false], [-8, -2.2, -31, 22, 6.8, 11, true], [14, -2.2, -32, 24, 7.2, 12, true]]) {
       placeMesh(this.worldGroup, gSph(1, 18, 12), far ? M.distantHill : M.hillGrass, [hx, hy, hz], { s: [rx, ry, rz], recv: !far });
     }
-    const cypA = mStd({ color: '#396b38', roughness: 0.88 });
-    const cypB = mStd({ color: '#498242', roughness: 0.88 });
-    const trunkMat = mStd({ color: '#6b472b', roughness: 0.92 });
+
+    // Stylized multi-tier faceted cypress spires & flat-shaded low-poly broadleaf canopies
+    const cypA = mStd({ color: '#396b38', roughness: 0.88, flatShading: true });
+    const cypB = mStd({ color: '#4c8444', roughness: 0.88, flatShading: true });
+    const cypC = mStd({ color: '#2e5932', roughness: 0.9, flatShading: true });
+    const trunkMat = mStd({ color: '#6b472b', roughness: 0.92, flatShading: true });
+
     const cSpots = [[-12.8, 2, -9.2, 1.15], [-11.8, 2, -10.4, 0.95], [-6.8, 2, -10.8, 1.05], [4.8, 1.1, -9.8, 1.2], [5.8, 1.1, -10.5, 0.95], [12.4, 1.1, -8.5, 1.15], [13.4, 0.8, -5.2, 1], [-13.4, 0.4, 1.8, 1.05], [-12.6, 0, 7.6, 0.9], [12.8, 0, 5.8, 1], [13.5, 0, 8.2, 0.88]];
     cSpots.forEach(([x, y, z, s], i) => {
-      placeMesh(this.worldGroup, gCyl(0.12 * s, 0.18 * s, 0.9 * s, 7), trunkMat, [x, y + 0.45 * s, z]);
-      placeMesh(this.worldGroup, gCone(0.74 * s, 4.1 * s, 9), i % 2 === 0 ? cypA : cypB, [x, y + 2.6 * s, z], { cast: true, recv: true });
+      const lean = ((i % 3) - 1) * 0.045;
+      placeMesh(this.worldGroup, gCyl(0.11 * s, 0.18 * s, 0.95 * s, 6), trunkMat, [x, y + 0.46 * s, z]);
+      placeMesh(this.worldGroup, gCone(0.76 * s, 1.85 * s, 7), cypC, [x, y + 1.55 * s, z], { r: [0, i * 0.6, lean], cast: true, recv: true });
+      placeMesh(this.worldGroup, gCone(0.62 * s, 1.85 * s, 7), i % 2 === 0 ? cypA : cypB, [x + 0.06 * s, y + 2.55 * s, z - 0.04 * s], { r: [0, i * 1.1, -lean * 0.7], cast: true, recv: true });
+      placeMesh(this.worldGroup, gCone(0.42 * s, 1.65 * s, 7), cypB, [x - 0.04 * s, y + 3.55 * s, z + 0.03 * s], { r: [0, i * 1.7, lean * 0.9], cast: true });
     });
 
-    const oliveMat = mStd({ color: '#6c9150', roughness: 0.86 });
-    const warmMat = mStd({ color: '#d48d3b', roughness: 0.85 });
-    for (const [x, y, z, s, gold] of [[-13, 1, -3.4, 1.05, false], [12.2, 0, 2.8, 0.98, false], [11.4, 0, 7.6, 0.92, true], [-11.8, 0, 3.2, 0.95, true], [2.2, 2, -11.4, 1.12, true], [-2.8, 2, -11.5, 1.05, false]]) {
-      placeMesh(this.worldGroup, gCyl(0.16 * s, 0.25 * s, 1.65 * s, 7), trunkMat, [x, y + 0.82 * s, z], { cast: true });
-      const mat = gold ? warmMat : oliveMat;
-      for (const [px, py, pz, r] of [[0, 2.25, 0, 1.05], [-0.62, 1.95, 0.34, 0.72], [0.65, 2.0, -0.24, 0.76], [0.1, 2.55, 0.42, 0.65]]) {
-        placeMesh(this.worldGroup, new THREE.DodecahedronGeometry(r * s, 1), mat, [x + px * s, y + py * s, z + pz * s], { cast: true, recv: true });
-      }
+    // Seasonal broadleaf canopy materials dynamically tinted in applyAtmosphere()
+    const crownBase = mStd({ color: '#6b9448', roughness: 0.84, flatShading: true });
+    const crownMid = mStd({ color: '#86ad52', roughness: 0.82, flatShading: true });
+    const crownWarm = mStd({ color: '#d88e3a', roughness: 0.82, flatShading: true });
+    const crownAccent = mStd({ color: '#e5a849', roughness: 0.8, flatShading: true });
+    this.seasonalMats = { crownBase, crownMid, crownWarm, crownAccent, cypA, cypB };
+
+    const broadleafSpots = [
+      [-13, 1, -3.4, 1.05, false], [12.2, 0, 2.8, 0.98, false], [11.4, 0, 7.6, 0.92, true],
+      [-11.8, 0, 3.2, 0.95, true], [2.2, 2, -11.4, 1.12, true], [-2.8, 2, -11.5, 1.05, false],
+    ];
+    for (const [x, y, z, s, warm] of broadleafSpots) {
+      placeMesh(this.worldGroup, gCyl(0.15 * s, 0.25 * s, 1.7 * s, 6), trunkMat, [x, y + 0.82 * s, z], { cast: true });
+      const clusters = [
+        [0, 2.28, 0, 0.96, warm ? crownWarm : crownBase],
+        [-0.66, 1.98, 0.36, 0.68, warm ? crownAccent : crownMid],
+        [0.68, 2.02, -0.26, 0.72, warm ? crownWarm : crownBase],
+        [0.14, 2.66, 0.38, 0.64, warm ? crownAccent : crownMid],
+        [-0.32, 2.52, -0.44, 0.58, warm ? crownWarm : crownMid],
+        [0.45, 2.38, 0.42, 0.52, warm ? crownAccent : crownBase],
+      ];
+      clusters.forEach(([px, py, pz, r, mat], idx) => {
+        placeMesh(this.worldGroup, new THREE.DodecahedronGeometry(r * s, 0), mat, [x + px * s, y + py * s, z + pz * s], { r: [idx * 0.4, idx * 0.7, 0], cast: true, recv: true });
+      });
     }
   }
 
@@ -773,41 +698,72 @@ export class ValleyWorld3D {
     this.scene.add(this.fireflies);
   }
 
-  applyAtmosphere(mood, dayTime = 0.45) {
+  applyAtmosphere(mood, dayTime = 0.45, seasonId = 'summer') {
     this.currentMood = mood;
+    this.currentSeason = seasonId;
     const isRain = mood === 'rain';
     const isSunset = mood === 'sunset';
-    const golden = Math.max(0, Math.min(1, (dayTime - 0.3) * 1.4));
+    const golden = Math.max(0, Math.min(1, (dayTime - 0.18) * 1.35));
+
+    // Seasonal hill, grass & foliage palette evolution (Spring blossoms / Summer olive / Autumn crimson & gold)
+    const S = this.seasonalMats;
+    if (seasonId === 'spring') {
+      this.materials.grass.color.set('#e6ffe0');
+      this.materials.hillGrass.color.set('#6ca84c');
+      this.materials.distantHill.color.set('#5a9269');
+      S.crownBase?.color.set('#69a64c'); S.crownMid?.color.set('#8bc45c');
+      S.crownWarm?.color.set('#f2b6c2'); S.crownAccent?.color.set('#ffd9e2');
+    } else if (seasonId === 'autumn') {
+      this.materials.grass.color.set('#f2dc9b');
+      this.materials.hillGrass.color.set('#8f7f3c');
+      this.materials.distantHill.color.set('#756648');
+      S.crownBase?.color.set('#bd6a2d'); S.crownMid?.color.set('#db8e32');
+      S.crownWarm?.color.set('#c94328'); S.crownAccent?.color.set('#f0aa38');
+    } else {
+      this.materials.grass.color.set('#ffffff');
+      this.materials.hillGrass.color.set('#649844');
+      this.materials.distantHill.color.set('#56855c');
+      S.crownBase?.color.set('#5d8e44'); S.crownMid?.color.set('#7cae4c');
+      S.crownWarm?.color.set('#d89438'); S.crownAccent?.color.set('#ebc052');
+    }
 
     this.skyMat.map = this.skyTextures[mood] || this.skyTextures.sunlit;
     this.skyMat.needsUpdate = true;
-    this.scene.fog.color.set(isRain ? '#6b7f92' : isSunset ? '#d98c6e' : golden > 0.4 ? '#ead2a8' : '#dcedf5');
-    this.scene.fog.density = isRain ? 0.015 : isSunset ? 0.0135 : 0.0095;
+    this.scene.fog.color.set(isRain ? '#6b7f92' : isSunset ? '#d98c6e' : golden > 0.35 ? '#ead2a8' : '#dcedf5');
+    this.scene.fog.density = isRain ? 0.015 : isSunset ? 0.0135 : 0.0092;
 
     this.hemiLight.color.set(isRain ? '#8db0cc' : isSunset ? '#e69f8c' : '#a8dbff');
     this.hemiLight.groundColor.set(isRain ? '#3d523a' : isSunset ? '#5a4332' : '#759143');
-    this.hemiLight.intensity = isRain ? 0.82 : isSunset ? 0.78 : 0.94;
+    this.hemiLight.intensity = isRain ? 0.82 : isSunset ? 0.8 : 0.95;
 
-    this.sunLight.color.set(isRain ? '#b9d2eb' : isSunset ? '#ff9954' : golden > 0.35 ? '#ffd68c' : '#fff0c4');
-    this.sunLight.intensity = isRain ? 1.05 : isSunset ? 2.1 : 2.38;
+    this.sunLight.color.set(isRain ? '#b9d2eb' : isSunset ? '#ff9954' : golden > 0.25 ? '#ffd68c' : '#fff0c4');
+    this.sunLight.intensity = isRain ? 1.08 : isSunset ? 2.15 : 2.38;
     if (isRain) this.sunLight.position.set(10, 18, 9);
     else if (isSunset) this.sunLight.position.set(-18, 10, -10);
     else this.sunLight.position.set(16 - golden * 4, 19 - golden * 4, 11);
 
     this.rimLight.color.set(isRain ? '#ffbb73' : isSunset ? '#ffd08a' : '#ffc780');
-    this.rimLight.intensity = isRain ? 0.42 : isSunset ? 0.65 : 0.58;
+    this.rimLight.intensity = isRain ? 0.44 : isSunset ? 0.68 : 0.58;
 
     this.sunDisc.visible = !isRain;
-    if (isSunset) { this.sunDisc.position.set(-14, 9.5, -42); this.sunDisc.material.color.set('#ffbe66'); }
-    else if (!isRain) { this.sunDisc.position.set(16, 15, -45); this.sunDisc.material.color.set('#fff3bf'); }
+    if (isSunset) {
+      // Full glowing sunset disc framed cleanly below top HUD bar & above distant autumn ridge
+      this.sunDisc.position.set(-4.6, 5.75, -42);
+      this.sunDisc.material.color.set('#ffc46b');
+    } else if (!isRain) {
+      this.sunDisc.position.set(14, 10.5, -45);
+      this.sunDisc.material.color.set('#fff3bf');
+    }
+    this.sunDisc.lookAt(0, 0, 0);
     this.cloudMat.color.set(isRain ? '#8093a4' : isSunset ? '#ffc199' : '#fffcf4');
 
     this.rainLines.visible = isRain;
     this.fireflies.visible = isSunset;
     this.festivalProps.visible = isSunset;
-    this.lanternGlowMat.emissiveIntensity = isSunset ? 3.2 : isRain ? 2.4 : 0.65;
-    for (const m of this.windowEmissiveMaterials) m.emissiveIntensity = isSunset ? 2.6 : isRain ? 2.1 : 0.62;
-    for (const pl of this.lanternLights) pl.intensity = isSunset ? 4.6 : isRain ? 3.2 : 0.5;
+    // Dramatic day vs. rain/twilight glow contrast on farmhouse windows & garlands
+    this.lanternGlowMat.emissiveIntensity = isSunset ? 3.2 : isRain ? 2.5 : 0.22;
+    for (const m of this.windowEmissiveMaterials) m.emissiveIntensity = isSunset ? 2.8 : isRain ? 2.5 : 0.08;
+    for (const pl of this.lanternLights) pl.intensity = isSunset ? 4.6 : isRain ? 3.4 : 0.2;
   }
 
   syncPlots(plots) {
@@ -821,8 +777,15 @@ export class ValleyWorld3D {
 
   update(dt, elapsed, sim) {
     const weather = sim.getWeather();
+    const seasonId = sim.getSeason().id;
     const mood = weather === 'rain' ? 'rain' : weather === 'sunset' || sim.dayTime > 0.78 ? 'sunset' : 'sunlit';
-    if (mood !== this.currentMood || mood === 'sunlit') this.applyAtmosphere(mood, sim.dayTime);
+    if (mood !== this.currentMood || seasonId !== this.currentSeason || mood === 'sunlit') {
+      this.applyAtmosphere(mood, sim.dayTime, seasonId);
+    }
+
+    // Honest 3D upgrade reflection
+    this.aqueductWaterGroup.visible = sim.upgrades.has('aqueduct');
+    this.greenhouseFrame.visible = sim.upgrades.has('greenhouse');
 
     const millActive = sim.workshops.getStation('windmill')?.status === 'working';
     if (this.windmillBlades) this.windmillBlades.rotation.z -= dt * (millActive ? 1.25 : 0.58);

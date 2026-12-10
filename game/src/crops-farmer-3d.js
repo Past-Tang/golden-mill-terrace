@@ -41,36 +41,22 @@ export class CropsAndFarmer3D {
   }
 
   buildSharedMaterials() {
-    const std = (props) => mStd(props);
     return {
-      seedMound: std({ color: '#472916', roughness: 0.96 }),
-      seedKernel: std({ color: '#efd997', roughness: 0.72 }),
-      sproutGreen: std({ color: '#7ed14b', roughness: 0.72 }),
-      leafDark: std({ color: '#3b8338', roughness: 0.78 }),
-      leafMid: std({ color: '#559e40', roughness: 0.78 }),
-      leafSage: std({ color: '#5b8a66', roughness: 0.82 }),
-      stakeWood: std({ color: '#7b502c', roughness: 0.88 }),
-      wheatGold: std({ color: '#f3c644', emissive: '#593d06', emissiveIntensity: 0.16, roughness: 0.62 }),
-      wheatStem: std({ color: '#c8a645', roughness: 0.75 }),
-      tomatoRed: std({ color: '#e5372b', roughness: 0.34, metalness: 0.06 }),
-      lavenderPurple: std({ color: '#8f5ce8', emissive: '#341669', emissiveIntensity: 0.14, roughness: 0.65 }),
-      lavenderLight: std({ color: '#bd96ff', roughness: 0.6 }),
-      squashAmber: std({ color: '#ee8224', roughness: 0.56 }),
-      frostBlue: std({ color: '#45a5eb', emissive: '#103b66', emissiveIntensity: 0.22, roughness: 0.28 }),
-      saffronViolet: std({ color: '#b64ce0', roughness: 0.58 }),
-      saffronStigma: std({ color: '#ff6f1a', emissive: '#782200', emissiveIntensity: 0.35, roughness: 0.4 }),
-      turnipBulb: std({ color: '#f1e7fb', roughness: 0.52 }),
-      turnipCrown: std({ color: '#9c63d4', roughness: 0.58 }),
-      oliveFruit: std({ color: '#6e8c39', roughness: 0.35 }),
-      ripeSparkle: mBas({ color: '#fff3a1', transparent: true, opacity: 0.9 }),
-      woolCream: std({ color: '#faf3e4', roughness: 0.92 }),
-      animalDark: std({ color: '#4a3a2f', roughness: 0.85 }),
-      henRusset: std({ color: '#b96436', roughness: 0.82 }),
-      henCream: std({ color: '#f0dbb8', roughness: 0.82 }),
-      cowPatch: std({ color: '#6e4228', roughness: 0.84 }),
-      combRed: std({ color: '#e5382e', roughness: 0.6 }),
-      beakGold: std({ color: '#f2b838', roughness: 0.5 }),
-      heartPink: mBas({ color: '#ff6a8a' }),
+      seedMound: mStd({ color: '#472916', roughness: 0.96 }), seedKernel: mStd({ color: '#efd997', roughness: 0.72 }),
+      sproutGreen: mStd({ color: '#7ed14b', roughness: 0.72 }), leafDark: mStd({ color: '#3b8338', roughness: 0.78 }),
+      leafMid: mStd({ color: '#559e40', roughness: 0.78 }), leafSage: mStd({ color: '#5b8a66', roughness: 0.82 }),
+      stakeWood: mStd({ color: '#7b502c', roughness: 0.88 }), wheatGold: mStd({ color: '#f3c644', emissive: '#593d06', emissiveIntensity: 0.16, roughness: 0.62 }),
+      wheatStem: mStd({ color: '#c8a645', roughness: 0.75 }), tomatoRed: mStd({ color: '#e5372b', roughness: 0.34, metalness: 0.06 }),
+      lavenderPurple: mStd({ color: '#8f5ce8', emissive: '#341669', emissiveIntensity: 0.14, roughness: 0.65 }),
+      lavenderLight: mStd({ color: '#bd96ff', roughness: 0.6 }), squashAmber: mStd({ color: '#ee8224', roughness: 0.56 }),
+      frostBlue: mStd({ color: '#45a5eb', emissive: '#103b66', emissiveIntensity: 0.22, roughness: 0.28 }),
+      saffronViolet: mStd({ color: '#b64ce0', roughness: 0.58 }), saffronStigma: mStd({ color: '#ff6f1a', emissive: '#782200', emissiveIntensity: 0.35, roughness: 0.4 }),
+      turnipBulb: mStd({ color: '#f1e7fb', roughness: 0.52 }), turnipCrown: mStd({ color: '#9c63d4', roughness: 0.58 }),
+      oliveFruit: mStd({ color: '#6e8c39', roughness: 0.35 }), ripeSparkle: mBas({ color: '#fff3a1', transparent: true, opacity: 0.9 }),
+      woolCream: mStd({ color: '#faf3e4', roughness: 0.92 }), animalDark: mStd({ color: '#4a3a2f', roughness: 0.85 }),
+      henRusset: mStd({ color: '#b96436', roughness: 0.82 }), henCream: mStd({ color: '#f0dbb8', roughness: 0.82 }),
+      cowPatch: mStd({ color: '#6e4228', roughness: 0.84 }), combRed: mStd({ color: '#e5382e', roughness: 0.6 }),
+      beakGold: mStd({ color: '#f2b838', roughness: 0.5 }), heartPink: mBas({ color: '#ff6a8a' }),
     };
   }
 
@@ -319,15 +305,6 @@ export class CropsAndFarmer3D {
       const a = (i / count) * Math.PI * 2 + (i % 3) * 0.25;
       const mesh = addPart(this.fxGroup, new THREE.OctahedronGeometry(size, 0), mBas({ color, transparent: true, opacity: 0.95 }), [x, y + 0.55, z]);
       this.particles.push({ mesh, vx: Math.cos(a) * (0.9 + (i % 4) * 0.45), vy: speed + (i % 3) * 0.75, vz: Math.sin(a) * (0.9 + (i % 4) * 0.45), life: 0.75 + (i % 3) * 0.15, maxLife: 0.95 });
-    }
-  }
-
-  spawnHeroHarvestChaff(x, y, z) {
-    const colors = ['#ffe56b', '#f2b830', '#fff8c9', '#df4f38'];
-    for (let i = 0; i < 20; i++) {
-      const a = -0.8 + (i / 20) * 2.5, r = 0.85 + (i % 4) * 0.38;
-      const mesh = addPart(this.fxGroup, new THREE.OctahedronGeometry(0.085 + (i % 3) * 0.03, 0), mBas({ color: colors[i % 4], transparent: true, opacity: 0.95 }), [x + Math.cos(a) * r, y + 0.7 + (i % 5) * 0.26, z + Math.sin(a) * r]);
-      this.particles.push({ mesh, vx: Math.cos(a) * 0.55, vy: 0.6, vz: Math.sin(a) * 0.55, life: 1.5, maxLife: 1.5 });
     }
   }
 

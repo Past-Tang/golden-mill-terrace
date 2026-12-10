@@ -68,9 +68,4 @@ export class ArtisanWorkshopSystem {
   advanceOvernight() {
     for (const st of Object.values(this.stations)) if (st.status === 'working') { st.progress = 1; st.status = 'ready'; }
   }
-
-  setStationPreset(id, status, progress = 0, inputItem = null, outputQty = 2) {
-    const st = this.stations[id];
-    if (st) Object.assign(st, { status, progress, inputItem, outputQty });
-  }
 }

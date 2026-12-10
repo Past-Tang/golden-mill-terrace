@@ -151,7 +151,7 @@ export class FarmSimulation {
     if (!upg || this.gold < upg.price) return false;
     this.gold -= upg.price;
     this.upgrades.add(upgradeId);
-    if (upgradeId === 'upper_terrace') this.plots.forEach((p) => { if (p.tier === 2) p.unlocked = true; });
+    if (upgradeId === 'upper_terrace') this.plots.forEach((p) => { if (p.tier === 2) { p.unlocked = true; p.tilled = true; } });
     if (upgradeId === 'aqueduct') this.plots.forEach((p) => { if (p.unlocked && p.tilled && p.tier <= 1) p.watered = true; });
     this.pushEvent('upgrade', { id: upgradeId, name: upg.name });
     return true;
@@ -171,8 +171,8 @@ export class FarmSimulation {
       this.pushEvent('artisan', res);
       return res;
     }
-    const ani = this.livestock.findNearestAnimal(worldX, worldZ, 1.85);
-    if (ani && (tool === 'interact' || Math.hypot(ani.x - worldX, ani.z - worldZ) < 1.35)) {
+    const ani = this.livestock.findNearestAnimal(worldX, worldZ, tool === 'interact' ? 2.9 : 1.55);
+    if (ani && (tool === 'interact' || Math.hypot(ani.x - worldX, ani.z - worldZ) < 1.45)) {
       const res = this.livestock.interactWithAnimal(ani, this);
       this.pushEvent('livestock', res);
       return res;
@@ -201,7 +201,10 @@ export class FarmSimulation {
       return { ok: false, action: 'needs_till' };
     }
     if (tool === 'seeds') {
-      if (!plot.tilled) plot.tilled = true;
+      if (!plot.tilled) {
+        this.pushEvent('toast', { text: 'Till soil with Iron Hoe (1) first!' });
+        return { ok: false, action: 'needs_till' };
+      }
       if (plot.cropId) return { ok: false, action: 'occupied' };
       if ((this.seeds[this.selectedSeed] || 0) <= 0) { this.pushEvent('toast', { text: `Out of ${CROP_CATALOG[this.selectedSeed].shortName} seeds — buy in Almanac (Tab)` }); return { ok: false, action: 'no_seeds' }; }
       this.seeds[this.selectedSeed] -= 1;
@@ -253,6 +256,19 @@ export class FarmSimulation {
     return true;
   }
 
+  estimateHarvestValue() {
+    const cal = this.getCalendar();
+    let total = 0;
+    for (const [id, qty] of Object.entries(this.harvest)) {
+      if (qty <= 0 || !ITEM_METADATA[id]) continue;
+      const m = ITEM_METADATA[id];
+      let price = m.category === 'crop' ? getCropMarketPrice(id, this.day) : Math.round(m.sellPrice * cal.marketBonus);
+      if (id === 'flour' && this.upgrades.has('millstone')) price = Math.round(price * 1.25);
+      total += price * qty;
+    }
+    return total;
+  }
+
   shipAllHarvest() {
     const cal = this.getCalendar();
     let earned = 0;
@@ -264,7 +280,9 @@ export class FarmSimulation {
       const line = price * qty;
       earned += line;
       this.todayRevenue[m.category === 'crop' ? 'crops' : m.category] += line;
-      this.todayRevenue.itemsSold.push({ itemId: id, label: m.label, qty, total: line });
+      const existing = this.todayRevenue.itemsSold.find((row) => row.itemId === id);
+      if (existing) { existing.qty += qty; existing.total += line; }
+      else this.todayRevenue.itemsSold.push({ itemId: id, label: m.label, qty, total: line });
       this.harvest[id] = 0;
     }
     this.gold += earned; this.lifetimeGold += earned;
@@ -287,7 +305,7 @@ export class FarmSimulation {
     this.ledgerOpen = false;
     this.todayRevenue = { crops: 0, artisan: 0, livestock: 0, orders: 0, itemsSold: [] };
     if (this.day >= TOTAL_SEASON_DAYS) { this.day = 1; this.refreshPatronOrders(); } else this.day += 1;
-    this.dayTime = 0.08;
+    this.dayTime = this.day === TOTAL_SEASON_DAYS ? 0.48 : 0.08;
     const w = this.getWeather(), hasAq = this.upgrades.has('aqueduct'), hasGh = this.upgrades.has('greenhouse');
     for (const p of this.plots) {
       if (p.cropId && (p.watered || hasGh)) {

@@ -23,9 +23,9 @@ export const CROP_CATALOG = {
 export const CROP_ORDER = ['sunwheat', 'tomato', 'lavender', 'squash', 'frostberry', 'saffron', 'moonturnip', 'olive'];
 
 export const LIVESTOCK_CATALOG = {
-  sheep: { id: 'sheep', name: 'Merino Sheep', produceId: 'wool', produceName: 'Merino Wool', sellPrice: 64, buyPrice: 160, cycleSeconds: 42 },
-  hen: { id: 'hen', name: 'Speckled Hen', produceId: 'egg', produceName: 'Farm Egg', sellPrice: 36, buyPrice: 95, cycleSeconds: 28 },
-  cow: { id: 'cow', name: 'Alpine Dairy Cow', produceId: 'milk', produceName: 'Alpine Milk', sellPrice: 78, buyPrice: 220, cycleSeconds: 48 },
+  sheep: { id: 'sheep', name: 'Merino Sheep', produceId: 'wool', produceName: 'Merino Wool', sellPrice: 64, cycleSeconds: 42 },
+  hen: { id: 'hen', name: 'Speckled Hen', produceId: 'egg', produceName: 'Farm Egg', sellPrice: 36, cycleSeconds: 28 },
+  cow: { id: 'cow', name: 'Alpine Dairy Cow', produceId: 'milk', produceName: 'Alpine Milk', sellPrice: 78, cycleSeconds: 48 },
 };
 
 export const ARTISAN_RECIPES = {

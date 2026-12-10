@@ -1,6 +1,8 @@
 # Terrace of the Golden Mill — 3D Sunlit Valley
 
 [![make.fun · best-farming-game-20261210-0800](https://make.fun/badge/best-farming-game-20261210-0800.svg)](https://make.fun/bounty/best-farming-game-20261210-0800?utm_source=github&utm_medium=readme&utm_campaign=best-farming-game-20261210-0800)
+[![rank](https://make.fun/badge/best-farming-game-20261210-0800/Past-Tang/golden-mill-terrace/rank.svg)](https://make.fun/bounty/best-farming-game-20261210-0800/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-farming-game-20261210-0800)
+[![reward](https://make.fun/badge/best-farming-game-20261210-0800/Past-Tang/golden-mill-terrace/reward.svg)](https://make.fun/bounty/best-farming-game-20261210-0800?utm_source=github&utm_medium=readme&utm_campaign=best-farming-game-20261210-0800)
 
 An offline-first **3D Three.js sunlit Mediterranean terraced farming game** with procedural hand-painted canvas textures, soft directional shadows, dynamic weather & twilight lighting, four working artisan craft stations, autonomous pasture livestock, village patron orders, and a 14-day seasonal harvest calendar.
 
