@@ -116,7 +116,7 @@ export class WorldRenderer {
     if (state.upgrades.sprinklers) {
       for (const sp of LANDMARKS.sprinklers) {
         if (!isTerraceUnlocked(state, sp.terrace)) continue;
-        drawList.push({ y: sp.y + 8, draw: () => drawSprinkler(ctx, sp.x, sp.y, state.sprinklerPhase) });
+        drawList.push({ y: sp.y + 18, draw: () => drawSprinkler(ctx, sp.x, sp.y, state.sprinklerPhase, !isRain) });
       }
     }
 

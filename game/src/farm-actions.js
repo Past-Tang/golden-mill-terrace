@@ -205,7 +205,9 @@ export function interactPreservesMill(state, audio) {
     showToast(state, `Simmering preserves (${Math.round(m.progress * 100)}%)...`, 1.6);
     return false;
   }
-  const cropId = [...CROP_ORDER].reverse().find((cid) => (state.basket[cid] ?? 0) > 0);
+  const cropId = [...CROP_ORDER]
+    .sort((a, b) => getItemSellPrice(state, a) - getItemSellPrice(state, b))
+    .find((cid) => (state.basket[cid] ?? 0) > 0);
   if (!cropId) { showToast(state, 'Harvest a crop first to craft Artisan Preserves (340g)!'); return false; }
   state.basket[cropId]--;
   m.busy = true; m.progress = 0; m.sourceCrop = cropId;
@@ -440,7 +442,7 @@ export function performPrimaryAction(state, audio, clickWorld = null) {
     }
     for (let i = 0; i < L.beehives.length; i++) {
       const hb = L.beehives[i];
-      if (state.beehives[i]?.active && Math.hypot(wx - hb.x, wy - hb.y) <= 34) {
+      if (state.beehives[i]?.active && Math.hypot(wx - hb.x, wy - (hb.y - 22)) <= 44) {
         return walkOrAct(f, hb.x, hb.y - 26, 145, () => collectBeehiveHoney(state, i, audio), { type: 'hive', index: i });
       }
     }

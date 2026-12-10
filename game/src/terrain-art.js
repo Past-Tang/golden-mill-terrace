@@ -484,18 +484,20 @@ export function drawBeehives(ctx, state, time) {
   }
 }
 
-export function drawSprinkler(ctx, x, y, phase) {
+export function drawSprinkler(ctx, x, y, phase, spraying = true) {
   ctx.save();
   ctx.translate(x, y);
   ellipse(ctx, 2, 4, 10, 4.5, 'rgba(34,46,18,0.34)');
   rrect(ctx, -6, -6, 12, 10, 3, '#CFC1A5');
   ctx.fillStyle = '#B87E1E'; ctx.fillRect(-2.5, -16, 5, 11);
   circle(ctx, 0, -17, 4.5, '#F5C94C');
-  for (let arm = 0; arm < 4; arm++) {
-    const ang = phase + Math.PI * 0.5 * arm;
-    for (let d = 1; d <= 5; d++) {
-      const dist = d * 10 + ((phase * 18) % 10);
-      circle(ctx, Math.cos(ang) * dist, -16 + Math.sin(ang) * dist * 0.62 + d * d * 0.5, 2.8 - d * 0.3, d % 2 === 0 ? 'rgba(138,232,252,0.78)' : 'rgba(235,252,255,0.85)');
+  if (spraying) {
+    for (let arm = 0; arm < 4; arm++) {
+      const ang = phase + Math.PI * 0.5 * arm;
+      for (let d = 1; d <= 5; d++) {
+        const dist = d * 10 + ((phase * 18) % 10);
+        circle(ctx, Math.cos(ang) * dist, -16 + Math.sin(ang) * dist * 0.62 + d * d * 0.5, 2.8 - d * 0.3, d % 2 === 0 ? 'rgba(138,232,252,0.78)' : 'rgba(235,252,255,0.85)');
+      }
     }
   }
   ctx.restore();
