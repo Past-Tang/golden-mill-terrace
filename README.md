@@ -8,11 +8,11 @@ A warm, sunlit Mediterranean terraced farming game built in zero-dependency HTML
 
 ## Gameplay Highlights
 
+- **Hand-Painted 2.5D Mediterranean Art & 3 Seasons**: Offscreen procedural gouache grass, interlocking mossy flagstones, scalloped Roman terracotta roof tiles, continuous connected dark soil furrows, volumetric sunlit god-rays, and distinct **Spring** (almond blossoms), **Summer** (sunflowers & golden rays), and **Autumn** (crimson maples & swirling leaves) palettes plus dynamic rain streaks and puddle ripples.
 - **Six Distinct Multi-Stage Crops**: `Sun Wheat` (fast 2-day cash), `Crimson Tomato` (4 days, regrows every 2 days), `Valley Lavender` (3 days, market favorite), `Honey Melon` (5 days, high payout), `Saffron Crocus` (4 days, luxury blossom), and `Amber Pumpkin` (6 days, festival giant), each rendered across four unmistakable botanical growth stages.
-- **Tactile Aimed Tools & Upgrades**: Till rich soil with the Iron Hoe, pour water arcs with the Watering Can (upgradable to a 3-tile Copper Watering Can), sweep harvests with the Harvest Scythe (upgradable to a 3×3 Gilded Scythe), unlock the fertile East Vineyard Terrace, and restore the Stone Preserves Mill (+35% shipping value).
-- **Living Animal Pasture**: Raise Speckled Hens for daily Fresh Eggs and Woolly Sheep for Golden Fleece.
-- **12-Day Season Calendar**: Plan plantings around Rain Days (automatic watering), +40% Market Boom Days, and the Day 12 Harvest Festival (2× payout).
-- **Brisk Day-to-Sunset Loop**: Full morning-to-twilight lighting cycle with glowing lanterns, drifting fireflies, and an immediate End-of-Day Harvest Ledger whenever you rest at the farmhouse.
+- **Interactive Artisan Crafting & Automation**: Harvest `Golden Honey` from **Cedar Beehives** surrounded by orbiting honeybees, simmer harvested crops into high-value `Artisan Preserves` in the steaming **Stone Preserves Mill** copper cauldron beside the turning waterwheel, and install **Brass Aqueduct Sprinklers** to auto-irrigate 3×3 beds every morning.
+- **Tactile Aimed Tools & Living Pasture**: Upgrade to the 3×1 **Copper Watering Can**, 3×3 **Gilded Scythe**, and 2×-yield **East Vineyard Terrace**; pet and tend **Speckled Hens** (`Fresh Egg`) and **Woolly Sheep** (`Golden Fleece`) with heart and feather bursts.
+- **12-Day Season Calendar & Twilight Ledger**: Plan plantings around Rain Days (automatic watering), +40% Market Boom Days, and the Day 12 Harvest Festival (2× payout), wrapping up each dusk in a lantern-lit **Twilight Harvest Ledger**.
 
 ## Controls
 
