@@ -1,18 +1,31 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="utf-8" />
+    <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Terrace of the Golden Mill</title>
-    <link rel="stylesheet" href="styles.css" />
+    <title>Terrace of the Golden Mill — 3D Sunlit Valley</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "./vendor/three.module.min.js"
+        }
+      }
+    </script>
   </head>
   <body>
-    <main class="stage">
-      <div class="viewport-frame">
-        <canvas id="farm-canvas" width="1280" height="800"></canvas>
-        <div id="hud-root"></div>
-      </div>
-    </main>
-    <script type="module" src="src/main.js"></script>
+    <canvas id="viewport-3d"></canvas>
+    <div id="world-overlay"></div>
+
+    <header id="hud-top"></header>
+    <aside id="hud-active-order" class="hidden"></aside>
+    <aside id="orders-drawer" class="hidden"></aside>
+    <footer id="hud-bottom"></footer>
+
+    <section id="almanac-modal" class="modal-backdrop hidden"></section>
+    <section id="ledger-modal" class="ledger-overlay hidden"></section>
+    <div id="hud-toast"></div>
+
+    <script type="module" src="./src/bootstrap.js"></script>
   </body>
 </html>
