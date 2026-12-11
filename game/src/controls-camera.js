@@ -19,6 +19,7 @@ export class ControlsAndCamera {
 		this.pointerNDC = new THREE.Vector2(0, 0);
 		this.groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 		this.hoveredPlot = null;
+		this.pointerActive = false;
 		this.pendingAction = null;
 		this.walkWaypoints = [];
 		this.cameraYaw = 0.21;
@@ -51,12 +52,7 @@ export class ControlsAndCamera {
 			if (c === 'KeyR') { this.sim.endDay(); this.callbacks.onUiChange?.(); return; }
 			if (c === 'KeyM') { this.callbacks.onToggleMute?.(); return; }
 			if (c === 'KeyQ') { this.sim.cycleSeed(1); this.callbacks.onUiChange?.(); return; }
-			if (c === 'KeyK') {
-				const first = Object.keys(this.sim.harvest).find((id) => (this.sim.harvest[id] || 0) > 0) || this.sim.keepCrateItem || 'sunwheat';
-				this.sim.toggleKeepCrate(first);
-				this.callbacks.onUiChange?.();
-				return;
-			}
+			if (c === 'KeyK') { this.sim.cycleKeepCrate(); this.callbacks.onUiChange?.(); return; }
 			if (toolMap[c]) { this.sim.selectTool(toolMap[c]); this.callbacks.onUiChange?.(); return; }
 			if (c === 'Space') { e.preventDefault(); this.triggerPrimaryAction(); return; }
 			if (c === 'KeyE') { e.preventDefault(); this.triggerContextInteract(); return; }
@@ -72,6 +68,7 @@ export class ControlsAndCamera {
 				this.dragStartX = e.clientX;
 				return;
 			}
+			this.pointerActive = true;
 			this.updateHoverTarget();
 		});
 
@@ -162,7 +159,8 @@ export class ControlsAndCamera {
 			}
 			return;
 		}
-		this.callbacks.onActionResult?.(this.sim.performToolAt(pt.x, pt.z));
+		const res = this.sim.performToolAt(pt.x, pt.z);
+		this.callbacks.onActionResult?.(res);
 	}
 
 	buildWaypointsTo(tx, tz) {
@@ -203,13 +201,14 @@ export class ControlsAndCamera {
 	triggerPrimaryAction() {
 		if (this.sim.almanacOpen || this.sim.ledgerOpen) return;
 		this.callbacks.onAudioUnlock?.();
-		const target = this.hoveredPlot || this.sim.getPlotInFrontOfFarmer();
+		const target = (this.pointerActive ? this.hoveredPlot : null) || this.sim.getPlotInFrontOfFarmer();
 		if (target) {
 			this.dispatchHitAction({ kind: 'plot', data: { plotId: target.id }, point: new THREE.Vector3(target.x, target.y, target.z) });
 		} else {
 			const tx = this.sim.farmer.x + Math.sin(this.sim.farmer.facing) * 1.4;
 			const tz = this.sim.farmer.z + Math.cos(this.sim.farmer.facing) * 1.4;
-			this.callbacks.onActionResult?.(this.sim.performToolAt(tx, tz));
+			const res = this.sim.performToolAt(tx, tz);
+			this.callbacks.onActionResult?.(res);
 		}
 	}
 
@@ -239,6 +238,8 @@ export class ControlsAndCamera {
 			if (mx || mz) {
 				this.pendingAction = null;
 				this.walkWaypoints = [];
+				this.pointerActive = false;
+				this.hoveredPlot = null;
 				const len = Math.hypot(mx, mz);
 				const moved = this.tryMoveFarmer(f.x + (mx / len) * 6.4 * dt, f.z + (mz / len) * 6.4 * dt);
 				f.facing = Math.atan2(mx, mz);
@@ -279,6 +280,6 @@ export class ControlsAndCamera {
 		this.camera.position.lerp(this.targetCameraPos, Math.min(1, dt * 4.5));
 		this.camera.lookAt(this.targetLookAt);
 
-		if (!this.hoveredPlot) this.hoveredPlot = this.sim.getPlotInFrontOfFarmer();
+		if (!this.pointerActive || !this.hoveredPlot) this.hoveredPlot = this.sim.getPlotInFrontOfFarmer();
 	}
 }

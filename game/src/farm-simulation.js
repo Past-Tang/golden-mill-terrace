@@ -132,14 +132,18 @@ export class FarmSimulation {
 
 	toggleKeepCrate(itemId) {
 		if (!ITEM_METADATA[itemId]) return false;
-		if (this.keepCrateItem === itemId) {
-			this.keepCrateItem = null;
-			this.pushEvent('toast', { text: 'Keep Crate cleared — all harvest ships at dusk.' });
-		} else {
-			this.keepCrateItem = itemId;
-			this.pushEvent('toast', { text: `Keep Crate: holding up to ${KEEP_CRATE_LIMIT} ${ITEM_METADATA[itemId].label} overnight.` });
-		}
+		this.keepCrateItem = this.keepCrateItem === itemId ? null : itemId;
+		this.pushEvent('toast', { text: this.keepCrateItem ? `Keep Crate: ${ITEM_METADATA[itemId].label} (holds up to ${KEEP_CRATE_LIMIT})` : 'Keep Crate cleared — all harvest ships at dusk.' });
 		return true;
+	}
+
+	cycleKeepCrate() {
+		const held = Object.keys(ITEM_METADATA).filter((id) => (this.harvest[id] || 0) > 0);
+		if (!held.length) { this.keepCrateItem = null; this.pushEvent('toast', { text: 'Keep Crate cleared — harvest basket is empty.' }); return null; }
+		const i = held.indexOf(this.keepCrateItem);
+		this.keepCrateItem = i === -1 ? held[0] : i + 1 < held.length ? held[i + 1] : null;
+		this.pushEvent('toast', { text: this.keepCrateItem ? `Keep Crate: ${ITEM_METADATA[this.keepCrateItem].label} (holds up to ${KEEP_CRATE_LIMIT})` : 'Keep Crate cleared — all harvest ships at dusk.' });
+		return this.keepCrateItem;
 	}
 
 	getKeptQty(itemId) {

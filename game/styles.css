@@ -61,11 +61,12 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
 .seed-tag{background:#559944;color:#f9fff2}
 .harvest-tag{background:#d9822b;color:#fff9eb}
 .inv-strip{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
+.inv-strip.expanded{flex-wrap:wrap;max-width:580px}
 .inv-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 7px;border-radius:8px;background:var(--parchment);border:1.5px solid #9e7346;font-size:12px;font-weight:700;color:var(--ink-dark);white-space:nowrap;cursor:pointer}
 .seed-chip.active,.harvest-chip.kept{background:#fff7cf;border-color:#f3bc34;box-shadow:0 0 0 2px rgba(247,199,68,.55)}
 .keep-pin{font-size:9px;font-weight:800;letter-spacing:.04em;padding:1px 4px;border-radius:4px;background:#3d2413;color:#ffd859}
 .chip-qty{font-weight:800;color:#8f4717;font-variant-numeric:tabular-nums}
-.overflow-chip{font-size:11.5px;font-weight:800;padding:3px 7px;border-radius:7px;background:rgba(248,232,198,.22);color:#ffe394;border:1px solid rgba(245,200,96,.4)}
+.overflow-chip{font-size:11.5px;font-weight:800;padding:3px 7px;border-radius:7px;background:rgba(248,232,198,.22);color:#ffe394;border:1px solid rgba(245,200,96,.4);cursor:pointer}
 .empty-chip{font-size:12px;font-style:italic;color:#cbb793;padding:3px 8px}
 .item-swatch{width:11px;height:11px;border-radius:50%;border:1px solid rgba(40,22,10,.4);display:inline-block;flex-shrink:0}
 .ship-mini-btn{background:linear-gradient(180deg,#52b05a,#37853e);color:#fffef6;border:1.5px solid #8ee094;border-radius:8px;padding:4px 10px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap}

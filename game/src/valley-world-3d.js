@@ -47,33 +47,20 @@ export const mBas = (p) => new THREE.MeshBasicMaterial(p);
 export function createGrassTexture() {
 	return makeCanvasTexture(256, 256, (ctx) => {
 		const rng = createSeededRng(104729);
-		ctx.fillStyle = '#6ea345';
-		ctx.fillRect(0, 0, 256, 256);
-		const palette = ['#7ab24c', '#63973d', '#87be53', '#5c8c38', '#90c358'];
+		ctx.fillStyle = '#6ea345'; ctx.fillRect(0, 0, 256, 256);
+		const pal = ['#7ab24c', '#63973d', '#87be53', '#5c8c38', '#90c358'];
 		for (let i = 0; i < 420; i++) {
-			ctx.fillStyle = palette[Math.floor(rng() * palette.length)];
-			ctx.globalAlpha = 0.22 + rng() * 0.25;
-			const r = 6 + rng() * 18;
-			ctx.beginPath();
-			ctx.ellipse(rng() * 256, rng() * 256, r, r * 0.65, rng() * Math.PI, 0, Math.PI * 2);
-			ctx.fill();
+			ctx.fillStyle = pal[Math.floor(rng() * pal.length)]; ctx.globalAlpha = 0.22 + rng() * 0.25;
+			const r = 6 + rng() * 18; ctx.beginPath(); ctx.ellipse(rng() * 256, rng() * 256, r, r * 0.65, rng() * Math.PI, 0, Math.PI * 2); ctx.fill();
 		}
-		ctx.globalAlpha = 0.42;
-		ctx.lineWidth = 1.2;
+		ctx.globalAlpha = 0.42; ctx.lineWidth = 1.2;
 		for (let i = 0; i < 900; i++) {
-			const x = rng() * 256, y = rng() * 256;
-			ctx.strokeStyle = rng() > 0.45 ? '#9ed163' : '#4a7a2e';
-			ctx.beginPath();
-			ctx.moveTo(x, y);
-			ctx.lineTo(x + (rng() - 0.5) * 4, y - 4 - rng() * 6);
-			ctx.stroke();
+			const x = rng() * 256, y = rng() * 256; ctx.strokeStyle = rng() > 0.45 ? '#9ed163' : '#4a7a2e';
+			ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (rng() - 0.5) * 4, y - 4 - rng() * 6); ctx.stroke();
 		}
 		ctx.globalAlpha = 0.85;
 		for (let i = 0; i < 38; i++) {
-			ctx.fillStyle = rng() > 0.45 ? '#fff3a8' : '#ffe3c4';
-			ctx.beginPath();
-			ctx.arc(rng() * 256, rng() * 256, 1.4 + rng() * 1.1, 0, Math.PI * 2);
-			ctx.fill();
+			ctx.fillStyle = rng() > 0.45 ? '#fff3a8' : '#ffe3c4'; ctx.beginPath(); ctx.arc(rng() * 256, rng() * 256, 1.4 + rng() * 1.1, 0, Math.PI * 2); ctx.fill();
 		}
 	}, 9, 9);
 }
@@ -81,26 +68,18 @@ export function createGrassTexture() {
 export function createTilledSoilTexture(wet = false) {
 	return makeCanvasTexture(256, 256, (ctx) => {
 		const rng = createSeededRng(wet ? 88177 : 55109);
-		ctx.fillStyle = wet ? '#5b3822' : '#855839';
-		ctx.fillRect(0, 0, 256, 256);
-		const furrows = 5, band = 256 / furrows;
-		const stops = wet
-			? ['#3e2313', '#6b4228', '#7d4f31', '#54321e', '#3a2011']
-			: ['#613b23', '#9a6845', '#ac7650', '#744a2e', '#55321c'];
-		for (let i = 0; i < furrows; i++) {
-			const y = i * band;
-			const g = ctx.createLinearGradient(0, y, 0, y + band);
-			g.addColorStop(0, stops[0]); g.addColorStop(0.28, stops[1]);
-			g.addColorStop(0.55, stops[2]); g.addColorStop(0.84, stops[3]); g.addColorStop(1, stops[4]);
-			ctx.fillStyle = g;
-			ctx.fillRect(0, y, 256, band + 1);
+		ctx.fillStyle = wet ? '#5b3822' : '#855839'; ctx.fillRect(0, 0, 256, 256);
+		const band = 256 / 5;
+		const st = wet ? ['#3e2313', '#6b4228', '#7d4f31', '#54321e', '#3a2011'] : ['#613b23', '#9a6845', '#ac7650', '#744a2e', '#55321c'];
+		for (let i = 0; i < 5; i++) {
+			const y = i * band, g = ctx.createLinearGradient(0, y, 0, y + band);
+			g.addColorStop(0, st[0]); g.addColorStop(0.28, st[1]); g.addColorStop(0.55, st[2]); g.addColorStop(0.84, st[3]); g.addColorStop(1, st[4]);
+			ctx.fillStyle = g; ctx.fillRect(0, y, 256, band + 1);
 		}
 		ctx.globalAlpha = 0.28;
 		for (let i = 0; i < 480; i++) {
 			ctx.fillStyle = rng() > 0.5 ? (wet ? '#331b0d' : '#4a2b17') : (wet ? '#8d5d3d' : '#c08b62');
-			ctx.beginPath();
-			ctx.arc(rng() * 256, rng() * 256, 1 + rng() * 2.2, 0, Math.PI * 2);
-			ctx.fill();
+			ctx.beginPath(); ctx.arc(rng() * 256, rng() * 256, 1 + rng() * 2.2, 0, Math.PI * 2); ctx.fill();
 		}
 	});
 }
@@ -108,28 +87,21 @@ export function createTilledSoilTexture(wet = false) {
 export function createStoneWallTexture() {
 	return makeCanvasTexture(256, 256, (ctx) => {
 		const rng = createSeededRng(33013);
-		ctx.fillStyle = '#9c8f7a';
-		ctx.fillRect(0, 0, 256, 256);
+		ctx.fillStyle = '#9c8f7a'; ctx.fillRect(0, 0, 256, 256);
 		const stones = ['#dfd3bc', '#cfc1a7', '#d8c9ae', '#c2b296', '#e3d8c4'];
 		for (let r = 0; r < 8; r++) {
 			let x = (r % 2) * -22;
 			while (x < 256) {
 				const w = 34 + Math.floor(rng() * 34);
-				ctx.fillStyle = stones[Math.floor(rng() * stones.length)];
-				ctx.fillRect(x + 2, r * 32 + 2, w - 4, 28);
-				ctx.fillStyle = 'rgba(255,250,238,0.28)';
-				ctx.fillRect(x + 3, r * 32 + 3, w - 6, 4);
-				ctx.fillStyle = 'rgba(72,58,42,0.24)';
-				ctx.fillRect(x + 3, (r + 1) * 32 - 5, w - 6, 3);
+				ctx.fillStyle = stones[Math.floor(rng() * stones.length)]; ctx.fillRect(x + 2, r * 32 + 2, w - 4, 28);
+				ctx.fillStyle = 'rgba(255,250,238,0.28)'; ctx.fillRect(x + 3, r * 32 + 3, w - 6, 4);
+				ctx.fillStyle = 'rgba(72,58,42,0.24)'; ctx.fillRect(x + 3, (r + 1) * 32 - 5, w - 6, 3);
 				x += w;
 			}
 		}
 		for (let i = 0; i < 45; i++) {
-			ctx.fillStyle = '#6c8b47';
-			ctx.globalAlpha = 0.25 + rng() * 0.2;
-			ctx.beginPath();
-			ctx.ellipse(rng() * 256, rng() * 256, 4 + rng() * 9, 2 + rng() * 4, 0, 0, Math.PI * 2);
-			ctx.fill();
+			ctx.fillStyle = '#6c8b47'; ctx.globalAlpha = 0.25 + rng() * 0.2;
+			ctx.beginPath(); ctx.ellipse(rng() * 256, rng() * 256, 4 + rng() * 9, 2 + rng() * 4, 0, 0, Math.PI * 2); ctx.fill();
 		}
 	}, 3, 1);
 }
@@ -137,43 +109,27 @@ export function createStoneWallTexture() {
 export function createTerracottaTexture() {
 	return makeCanvasTexture(256, 256, (ctx) => {
 		const rng = createSeededRng(71191);
-		ctx.fillStyle = '#b95232';
-		ctx.fillRect(0, 0, 256, 256);
+		ctx.fillStyle = '#b95232'; ctx.fillRect(0, 0, 256, 256);
 		const tones = ['#c85c38', '#be512f', '#d46b42', '#ad4627', '#cb623b'];
-		for (let r = 0; r < 8; r++) {
-			for (let c = 0; c < 8; c++) {
-				const x = c * 32, y = r * 32;
-				ctx.fillStyle = tones[Math.floor(rng() * tones.length)];
-				ctx.beginPath();
-				ctx.roundRect(x + 2, y + 2, 28, 30, [3, 3, 10, 10]);
-				ctx.fill();
-				ctx.fillStyle = 'rgba(255,214,170,0.22)';
-				ctx.fillRect(x + 5, y + 3, 10, 24);
-				ctx.fillStyle = 'rgba(72,24,12,0.28)';
-				ctx.fillRect(x + 2, y + 28, 28, 3);
-			}
+		for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+			const x = c * 32, y = r * 32;
+			ctx.fillStyle = tones[Math.floor(rng() * tones.length)]; ctx.beginPath(); ctx.roundRect(x + 2, y + 2, 28, 30, [3, 3, 10, 10]); ctx.fill();
+			ctx.fillStyle = 'rgba(255,214,170,0.22)'; ctx.fillRect(x + 5, y + 3, 10, 24);
+			ctx.fillStyle = 'rgba(72,24,12,0.28)'; ctx.fillRect(x + 2, y + 28, 28, 3);
 		}
 	}, 2, 2);
 }
 
 export function createTimberTexture() {
 	return makeCanvasTexture(256, 256, (ctx) => {
-		const rng = createSeededRng(91811);
-		const ph = 256 / 6;
-		const shades = ['#8d5c35', '#7e502d', '#98663d', '#835430'];
+		const rng = createSeededRng(91811), ph = 256 / 6, shades = ['#8d5c35', '#7e502d', '#98663d', '#835430'];
 		for (let p = 0; p < 6; p++) {
-			ctx.fillStyle = shades[p % 4];
-			ctx.fillRect(0, p * ph, 256, ph - 2);
-			ctx.fillStyle = '#4e2f18';
-			ctx.fillRect(0, (p + 1) * ph - 2, 256, 2);
-			ctx.strokeStyle = 'rgba(58,34,16,0.24)';
-			ctx.lineWidth = 1.2;
+			ctx.fillStyle = shades[p % 4]; ctx.fillRect(0, p * ph, 256, ph - 2);
+			ctx.fillStyle = '#4e2f18'; ctx.fillRect(0, (p + 1) * ph - 2, 256, 2);
+			ctx.strokeStyle = 'rgba(58,34,16,0.24)'; ctx.lineWidth = 1.2;
 			for (let g = 0; g < 8; g++) {
 				const gy = p * ph + 4 + rng() * (ph - 10);
-				ctx.beginPath();
-				ctx.moveTo(0, gy);
-				ctx.bezierCurveTo(85, gy + (rng() - 0.5) * 4, 170, gy + (rng() - 0.5) * 4, 256, gy);
-				ctx.stroke();
+				ctx.beginPath(); ctx.moveTo(0, gy); ctx.bezierCurveTo(85, gy + (rng() - 0.5) * 4, 170, gy + (rng() - 0.5) * 4, 256, gy); ctx.stroke();
 			}
 		}
 	});
@@ -181,19 +137,13 @@ export function createTimberTexture() {
 
 export function createWaterTexture() {
 	return makeCanvasTexture(256, 256, (ctx) => {
-		const rng = createSeededRng(42424);
-		const g = ctx.createLinearGradient(0, 0, 256, 0);
+		const rng = createSeededRng(42424), g = ctx.createLinearGradient(0, 0, 256, 0);
 		g.addColorStop(0, '#3695b3'); g.addColorStop(0.5, '#52b8cf'); g.addColorStop(1, '#3695b3');
-		ctx.fillStyle = g;
-		ctx.fillRect(0, 0, 256, 256);
+		ctx.fillStyle = g; ctx.fillRect(0, 0, 256, 256);
 		for (let i = 0; i < 60; i++) {
 			const x = 18 + rng() * 220, y = rng() * 256, len = 18 + rng() * 34;
 			ctx.strokeStyle = rng() > 0.35 ? 'rgba(230,252,255,0.55)' : 'rgba(26,98,125,0.35)';
-			ctx.lineWidth = 2 + rng() * 2;
-			ctx.beginPath();
-			ctx.moveTo(x, y);
-			ctx.quadraticCurveTo(x + (rng() - 0.5) * 14, y + len * 0.5, x, y + len);
-			ctx.stroke();
+			ctx.lineWidth = 2 + rng() * 2; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + (rng() - 0.5) * 14, y + len * 0.5, x, y + len); ctx.stroke();
 		}
 	}, 1, 5);
 }

@@ -27,6 +27,7 @@ export class HudController {
 		this.lastRenderKey = '';
 		this.toastTimer = 0;
 		this.muted = false;
+		this.harvestExpanded = false;
 		this.stationBadgeEls = new Map();
 		this.floodBadgeEl = null;
 
@@ -53,6 +54,7 @@ export class HudController {
 			if (action === 'select-tool') { this.sim.selectTool(val); if (val === 'bell') this.sim.endDay(); }
 			else if (action === 'select-seed') this.sim.selectSeed(val);
 			else if (action === 'toggle-keep') this.sim.toggleKeepCrate(val);
+			else if (action === 'toggle-harvest-expand') this.harvestExpanded = !this.harvestExpanded;
 			else if (action === 'toggle-almanac') { this.sim.almanacOpen = !this.sim.almanacOpen; if (this.sim.almanacOpen) this.sim.ordersDrawerOpen = false; }
 			else if (action === 'toggle-orders') { this.sim.ordersDrawerOpen = !this.sim.ordersDrawerOpen; if (this.sim.ordersDrawerOpen) this.sim.almanacOpen = false; }
 			else if (action === 'end-day') this.sim.endDay();
@@ -130,21 +132,24 @@ export class HudController {
 			: '<span class="empty-chip">Empty — buy in Almanac</span>';
 
 		const allHarvest = Object.keys(ITEM_METADATA).filter((id) => (this.sim.harvest[id] || 0) > 0);
-		const harvShown = allHarvest.slice(0, 5);
-		if (this.sim.keepCrateItem && allHarvest.includes(this.sim.keepCrateItem) && !harvShown.includes(this.sim.keepCrateItem)) {
-			harvShown[harvShown.length - 1] = this.sim.keepCrateItem;
+		if (this.sim.keepCrateItem && allHarvest.includes(this.sim.keepCrateItem)) {
+			allHarvest.splice(allHarvest.indexOf(this.sim.keepCrateItem), 1);
+			allHarvest.unshift(this.sim.keepCrateItem);
 		}
+		if (allHarvest.length <= 5) this.harvestExpanded = false;
+		const harvShown = this.harvestExpanded ? allHarvest : allHarvest.slice(0, 5);
 		const harvOverflow = allHarvest.length - harvShown.length;
+		const expBtn = this.harvestExpanded && allHarvest.length > 5 ? '<button class="overflow-chip" data-action="toggle-harvest-expand">Less</button>' : harvOverflow > 0 ? `<button class="overflow-chip" data-action="toggle-harvest-expand">+${harvOverflow}</button>` : '';
 		const harvHtml = harvShown.length
 			? harvShown.map((id) => {
 				const m = ITEM_METADATA[id], kept = id === this.sim.keepCrateItem;
-				return `<button class="inv-chip harvest-chip ${kept ? 'kept' : ''}" data-action="toggle-keep" data-value="${id}" title="Click to toggle Keep Crate (holds up to ${KEEP_CRATE_LIMIT} overnight)">${createItemDotSvg(m.color)}<span class="chip-name">${m.short || m.label}</span><span class="chip-qty">&times;${this.sim.harvest[id]}</span>${kept ? '<span class="keep-pin">HOLD</span>' : ''}</button>`;
-			}).join('') + (harvOverflow > 0 ? `<span class="overflow-chip">+${harvOverflow}</span>` : '')
+				return `<button class="inv-chip harvest-chip ${kept ? 'kept' : ''}" data-action="toggle-keep" data-value="${id}" title="Keep up to ${KEEP_CRATE_LIMIT} overnight (K)">${createItemDotSvg(m.color)}<span class="chip-name">${m.short || m.label}</span><span class="chip-qty">&times;${this.sim.harvest[id]}</span>${kept ? '<span class="keep-pin">HOLD</span>' : ''}</button>`;
+			}).join('') + expBtn
 			: '<span class="empty-chip">Empty</span>';
 
 		const estGold = this.sim.estimateHarvestValue();
 		const shipLabel = estGold > 0 ? `Ship +${estGold}g` : 'Ship All';
-		this.elBottomDock.innerHTML = `<div class="dock-tools"><div class="dock-caption">TOOLS &amp; ACTIONS</div><div class="tools-row">${tools}</div></div><div class="dock-divider"></div><div class="dock-inventory"><div class="inv-row"><span class="inv-tag seed-tag">SEEDS</span><div class="inv-strip">${seedsHtml}</div></div><div class="inv-row"><span class="inv-tag harvest-tag" title="Click any harvest chip to hold up to ${KEEP_CRATE_LIMIT} overnight (K)">HARVEST</span><div class="inv-strip">${harvHtml}</div><button class="ship-mini-btn" data-action="ship-all">${shipLabel}</button></div></div>`;
+		this.elBottomDock.innerHTML = `<div class="dock-tools"><div class="dock-caption">TOOLS &amp; ACTIONS</div><div class="tools-row">${tools}</div></div><div class="dock-divider"></div><div class="dock-inventory"><div class="inv-row"><span class="inv-tag seed-tag">SEEDS</span><div class="inv-strip">${seedsHtml}</div></div><div class="inv-row"><span class="inv-tag harvest-tag" title="Click chip or press K to hold up to ${KEEP_CRATE_LIMIT} overnight">HARVEST</span><div class="inv-strip ${this.harvestExpanded ? 'expanded' : ''}">${harvHtml}</div><button class="ship-mini-btn" data-action="ship-all">${shipLabel}</button></div></div>`;
 	}
 
 	renderOrdersDrawer() {
@@ -194,7 +199,7 @@ export class HudController {
 	}
 
 	renderAll(force = false) {
-		const key = [this.sim.day, Math.floor(this.sim.dayTime * 36), this.sim.gold, this.sim.selectedTool, this.sim.selectedSeed, this.sim.keepCrateItem, this.sim.almanacOpen, this.sim.ordersDrawerOpen, this.sim.ledgerOpen, this.sim.upgrades.size, this.sim.completedOrders, this.muted, Object.values(this.sim.seeds).join(','), Object.values(this.sim.harvest).join(',')].join('|');
+		const key = [this.sim.day, Math.floor(this.sim.dayTime * 36), this.sim.gold, this.sim.selectedTool, this.sim.selectedSeed, this.sim.keepCrateItem, this.harvestExpanded, this.sim.almanacOpen, this.sim.ordersDrawerOpen, this.sim.ledgerOpen, this.sim.upgrades.size, this.sim.completedOrders, this.muted, Object.values(this.sim.seeds).join(','), Object.values(this.sim.harvest).join(',')].join('|');
 		if (!force && key === this.lastRenderKey) return;
 		this.lastRenderKey = key;
 		this.renderTopBar(); this.renderActiveOrderCard(); this.renderBottomDock();
