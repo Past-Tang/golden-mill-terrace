@@ -3,37 +3,26 @@ import { TERRACE_TIERS } from './farm-simulation.js';
 
 function createSeededRng(seed) {
 	let s = seed >>> 0;
-	return () => {
-		s = (s * 1664525 + 1013904223) >>> 0;
-		return s / 4294967296;
-	};
+	return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
 }
 
 function makeCanvasTexture(w, h, drawFn, repeatX = 1, repeatY = 1) {
-	const c = document.createElement('canvas');
-	c.width = w;
-	c.height = h;
+	const c = document.createElement('canvas'); c.width = w; c.height = h;
 	drawFn(c.getContext('2d'), w, h);
 	const tex = new THREE.CanvasTexture(c);
-	if (repeatX > 1 || repeatY > 1) {
-		tex.wrapS = THREE.RepeatWrapping;
-		tex.wrapT = THREE.RepeatWrapping;
-		tex.repeat.set(repeatX, repeatY);
-	}
+	if (repeatX > 1 || repeatY > 1) { tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(repeatX, repeatY); }
 	tex.colorSpace = THREE.SRGBColorSpace;
 	return tex;
 }
 
 export function placeMesh(parent, geo, mat, pos, opts = {}) {
-	const m = new THREE.Mesh(geo, mat);
-	m.position.set(pos[0], pos[1], pos[2]);
+	const m = new THREE.Mesh(geo, mat); m.position.set(pos[0], pos[1], pos[2]);
 	if (opts.r) m.rotation.set(opts.r[0], opts.r[1], opts.r[2]);
 	if (opts.s) m.scale.set(opts.s[0], opts.s[1], opts.s[2]);
 	if (opts.cast) m.castShadow = true;
 	if (opts.recv) m.receiveShadow = true;
 	if (opts.data) m.userData = opts.data;
-	parent.add(m);
-	return m;
+	parent.add(m); return m;
 }
 
 export const P = placeMesh;
@@ -166,61 +155,21 @@ export function createSkyGradientTexture(mode = 'sunlit') {
 export class ValleyWorld3D {
 	constructor(scene) {
 		this.scene = scene;
-		this.textures = {
-			grass: createGrassTexture(),
-			soilDry: createTilledSoilTexture(false),
-			soilWet: createTilledSoilTexture(true),
-			stone: createStoneWallTexture(),
-			terracotta: createTerracottaTexture(),
-			timber: createTimberTexture(),
-			water: createWaterTexture(),
-		};
-		this.skyTextures = {
-			sunlit: createSkyGradientTexture('sunlit'),
-			rain: createSkyGradientTexture('rain'),
-			sunset: createSkyGradientTexture('sunset'),
-		};
+		this.textures = { grass: createGrassTexture(), soilDry: createTilledSoilTexture(false), soilWet: createTilledSoilTexture(true), stone: createStoneWallTexture(), terracotta: createTerracottaTexture(), timber: createTimberTexture(), water: createWaterTexture() };
+		this.skyTextures = { sunlit: createSkyGradientTexture('sunlit'), rain: createSkyGradientTexture('rain'), sunset: createSkyGradientTexture('sunset') };
 		this.materials = this.buildSharedMaterials();
 		this.worldGroup = new THREE.Group();
 		this.scene.add(this.worldGroup);
-
-		this.windmillBlades = null;
-		this.waterwheel = null;
-		this.loomShuttle = null;
-		this.kettleBubbleSurface = null;
-		this.bees = [];
-		this.clouds = [];
-		this.smokePuffs = [];
-		this.steamPuffs = [];
-		this.splashDrops = [];
-		this.rainLines = null;
-		this.fireflies = null;
-		this.lanternGlowMeshes = [];
-		this.lanternLights = [];
-		this.windowEmissiveMaterials = [];
-		this.festivalProps = new THREE.Group();
-		this.aqueductWaterGroup = new THREE.Group();
-		this.greenhouseFrame = new THREE.Group();
-		this.floodSheet = new THREE.Group();
-		this.plotBases = new Map();
-		this.seasonalMats = {};
-		this.currentMood = 'sunlit';
-		this.currentSeason = 'spring';
-
-		this.setupLightingAndSky();
-		this.buildValleyTerrain();
-		this.buildTerracePlatforms();
-		this.buildBrookAndWaterwheel();
-		this.buildWindmill();
-		this.buildFarmhouse();
-		this.buildGreenhouse();
-		this.buildArtisanCourtyard();
-		this.buildPastureAndFence();
-		this.buildMarketWharf();
-		this.buildLanternGarlands();
-		this.buildTreesAndHills();
-		this.buildClouds();
-		this.buildWeatherParticles();
+		this.windmillBlades = this.waterwheel = this.loomShuttle = this.kettleBubbleSurface = this.rainLines = this.fireflies = null;
+		this.bees = []; this.clouds = []; this.smokePuffs = []; this.steamPuffs = []; this.splashDrops = [];
+		this.lanternGlowMeshes = []; this.lanternLights = []; this.windowEmissiveMaterials = [];
+		this.festivalProps = new THREE.Group(); this.aqueductWaterGroup = new THREE.Group();
+		this.greenhouseFrame = new THREE.Group(); this.floodSheet = new THREE.Group();
+		this.plotBases = new Map(); this.seasonalMats = {}; this.currentMood = 'sunlit'; this.currentSeason = 'spring';
+		this.setupLightingAndSky(); this.buildValleyTerrain(); this.buildTerracePlatforms(); this.buildBrookAndWaterwheel();
+		this.buildWindmill(); this.buildFarmhouse(); this.buildGreenhouse(); this.buildArtisanCourtyard();
+		this.buildPastureAndFence(); this.buildMarketWharf(); this.buildLanternGarlands(); this.buildTreesAndHills();
+		this.buildClouds(); this.buildWeatherParticles();
 	}
 
 	buildSharedMaterials() {
@@ -250,23 +199,14 @@ export class ValleyWorld3D {
 		this.skyMat = mBas({ map: this.skyTextures.sunlit, side: THREE.BackSide, fog: false });
 		this.scene.add(new THREE.Mesh(gSph(78, 28, 18), this.skyMat));
 		this.scene.fog = new THREE.FogExp2('#e7d8b5', 0.01);
-
 		this.hemiLight = new THREE.HemisphereLight('#a8dcff', '#748e42', 0.9);
-		this.scene.add(this.hemiLight);
-
 		this.sunLight = new THREE.DirectionalLight('#ffdf9e', 2.3);
-		this.sunLight.position.set(16, 20, 11);
-		this.sunLight.castShadow = true;
+		this.sunLight.position.set(16, 20, 11); this.sunLight.castShadow = true;
 		this.sunLight.shadow.mapSize.set(2048, 2048);
 		Object.assign(this.sunLight.shadow.camera, { near: 2, far: 62, left: -20, right: 20, top: 18, bottom: -18 });
-		this.sunLight.shadow.bias = -0.0005;
-		this.sunLight.shadow.normalBias = 0.03;
-		this.scene.add(this.sunLight);
-
-		this.rimLight = new THREE.DirectionalLight('#ffc98c', 0.55);
-		this.rimLight.position.set(-14, 9, -12);
-		this.scene.add(this.rimLight);
-
+		this.sunLight.shadow.bias = -0.0005; this.sunLight.shadow.normalBias = 0.03;
+		this.rimLight = new THREE.DirectionalLight('#ffc98c', 0.55); this.rimLight.position.set(-14, 9, -12);
+		this.scene.add(this.hemiLight, this.sunLight, this.rimLight);
 		this.sunDisc = P(this.scene, new THREE.CircleGeometry(1.95, 24), mBas({ color: '#fff2ba', fog: false }), [14, 10.5, -45]);
 		this.sunDisc.lookAt(0, 0, 0);
 	}
@@ -628,66 +568,38 @@ export class ValleyWorld3D {
 	}
 
 	applyAtmosphere(mood, dayTime = 0.45, seasonId = 'summer') {
-		this.currentMood = mood;
-		this.currentSeason = seasonId;
-		const isRain = mood === 'rain';
-		const isSunset = mood === 'sunset';
-		const golden = Math.max(0, Math.min(1, (dayTime - 0.18) * 1.35));
-
-		const S = this.seasonalMats;
+		this.currentMood = mood; this.currentSeason = seasonId;
+		const isRain = mood === 'rain', isSunset = mood === 'sunset', golden = Math.max(0, Math.min(1, (dayTime - 0.18) * 1.35));
+		const S = this.seasonalMats, M = this.materials;
 		if (seasonId === 'spring') {
-			this.materials.grass.color.set('#e8ffe2');
-			this.materials.hillGrass.color.set('#6da84e');
-			this.materials.distantHill.color.set('#7aa6a0');
-			S.crownBase?.color.set('#69a64c'); S.crownMid?.color.set('#8bc45c');
-			S.crownWarm?.color.set('#f2b6c2'); S.crownAccent?.color.set('#ffd9e2');
+			M.grass.color.set('#e8ffe2'); M.hillGrass.color.set('#6da84e'); M.distantHill.color.set('#7aa6a0');
+			S.crownBase?.color.set('#69a64c'); S.crownMid?.color.set('#8bc45c'); S.crownWarm?.color.set('#f2b6c2'); S.crownAccent?.color.set('#ffd9e2');
 		} else if (seasonId === 'autumn') {
-			this.materials.grass.color.set('#f2dc9b');
-			this.materials.hillGrass.color.set('#8f7f3c');
-			this.materials.distantHill.color.set(isRain ? '#697a89' : '#8e7874');
-			S.crownBase?.color.set('#bd6a2d'); S.crownMid?.color.set('#db8e32');
-			S.crownWarm?.color.set('#c94328'); S.crownAccent?.color.set('#f0aa38');
+			M.grass.color.set('#f2dc9b'); M.hillGrass.color.set('#8f7f3c'); M.distantHill.color.set(isRain ? '#697a89' : '#8e7874');
+			S.crownBase?.color.set('#bd6a2d'); S.crownMid?.color.set('#db8e32'); S.crownWarm?.color.set('#c94328'); S.crownAccent?.color.set('#f0aa38');
 		} else {
-			this.materials.grass.color.set('#ffffff');
-			this.materials.hillGrass.color.set('#669a47');
-			this.materials.distantHill.color.set('#789ba8');
-			S.crownBase?.color.set('#5d8e44'); S.crownMid?.color.set('#7cae4c');
-			S.crownWarm?.color.set('#d89438'); S.crownAccent?.color.set('#ebc052');
+			M.grass.color.set('#ffffff'); M.hillGrass.color.set('#669a47'); M.distantHill.color.set('#789ba8');
+			S.crownBase?.color.set('#5d8e44'); S.crownMid?.color.set('#7cae4c'); S.crownWarm?.color.set('#d89438'); S.crownAccent?.color.set('#ebc052');
 		}
-
-		this.skyMat.map = this.skyTextures[mood] || this.skyTextures.sunlit;
-		this.skyMat.needsUpdate = true;
+		this.skyMat.map = this.skyTextures[mood] || this.skyTextures.sunlit; this.skyMat.needsUpdate = true;
 		this.scene.fog.color.set(isRain ? '#6b7f92' : isSunset ? '#d98c6e' : golden > 0.35 ? '#e6d8be' : '#dcebf5');
 		this.scene.fog.density = isRain ? 0.0155 : isSunset ? 0.0135 : 0.0102;
-
 		this.hemiLight.color.set(isRain ? '#8db0cc' : isSunset ? '#e69f8c' : '#a8dbff');
 		this.hemiLight.groundColor.set(isRain ? '#3d523a' : isSunset ? '#5a4332' : '#738e42');
 		this.hemiLight.intensity = isRain ? 0.84 : isSunset ? 0.8 : 0.88;
-
 		this.sunLight.color.set(isRain ? '#b9d2eb' : isSunset ? '#ff9954' : golden > 0.25 ? '#ffd68c' : '#fff0c4');
 		this.sunLight.intensity = isRain ? 1.12 : isSunset ? 2.18 : 2.55;
 		if (isRain) this.sunLight.position.set(11, 17, 10);
 		else if (isSunset) this.sunLight.position.set(-18, 10, -10);
 		else this.sunLight.position.set(20 - golden * 3, 13.8 - golden * 2.2, 12.5);
-
 		this.rimLight.color.set(isRain ? '#ffbb73' : isSunset ? '#ffd08a' : '#ffc780');
 		this.rimLight.intensity = isRain ? 0.44 : isSunset ? 0.68 : 0.56;
-
 		this.sunDisc.visible = !isRain;
-		if (isSunset) {
-			this.sunDisc.position.set(-4.6, 5.75, -42);
-			this.sunDisc.material.color.set('#ffc46b');
-		} else if (!isRain) {
-			this.sunDisc.position.set(14, 10.5, -45);
-			this.sunDisc.material.color.set('#fff3bf');
-		}
+		if (isSunset) { this.sunDisc.position.set(-4.6, 5.75, -42); this.sunDisc.material.color.set('#ffc46b'); }
+		else if (!isRain) { this.sunDisc.position.set(14, 10.5, -45); this.sunDisc.material.color.set('#fff3bf'); }
 		this.sunDisc.lookAt(0, 0, 0);
 		this.cloudMat.color.set(isRain ? '#8093a4' : isSunset ? '#ffc199' : '#fffcf4');
-
-		this.rainLines.visible = isRain;
-		this.fireflies.visible = isSunset;
-		this.festivalProps.visible = isSunset;
-		// Subdued parchment lanterns in daylight vs dramatic warm glow in rain & twilight
+		this.rainLines.visible = isRain; this.fireflies.visible = isSunset; this.festivalProps.visible = isSunset;
 		this.lanternGlowMat.color.set(isSunset || isRain ? '#ffdf8c' : '#ede2c6');
 		this.lanternGlowMat.emissiveIntensity = isSunset ? 3.3 : isRain ? 2.6 : 0.05;
 		for (const m of this.windowEmissiveMaterials) m.emissiveIntensity = isSunset ? 2.8 : isRain ? 2.55 : 0.07;
@@ -705,59 +617,40 @@ export class ValleyWorld3D {
 	}
 
 	update(dt, elapsed, sim) {
-		const weather = sim.getWeather();
-		const seasonId = sim.getSeason().id;
+		const weather = sim.getWeather(), seasonId = sim.getSeason().id;
 		const mood = weather === 'rain' ? 'rain' : weather === 'sunset' || sim.dayTime > 0.78 ? 'sunset' : 'sunlit';
-		if (mood !== this.currentMood || seasonId !== this.currentSeason || mood === 'sunlit') {
-			this.applyAtmosphere(mood, sim.dayTime, seasonId);
-		}
-
+		if (mood !== this.currentMood || seasonId !== this.currentSeason || mood === 'sunlit') this.applyAtmosphere(mood, sim.dayTime, seasonId);
 		this.aqueductWaterGroup.visible = sim.upgrades.has('aqueduct');
 		this.greenhouseFrame.visible = sim.upgrades.has('greenhouse');
 		this.floodSheet.visible = sim.isLowTerraceFlooded();
 		if (this.floodSheet.visible) this.floodSheet.position.y = Math.sin(elapsed * 2.4) * 0.015;
-
 		const millActive = sim.workshops.getStation('windmill')?.status === 'working';
 		if (this.windmillBlades) this.windmillBlades.rotation.z -= dt * (millActive ? 1.25 : 0.58);
 		if (this.waterwheel) this.waterwheel.rotation.x += dt * 1.45;
 		this.textures.water.offset.y -= dt * 0.65;
-
 		for (const d of this.splashDrops) {
 			const t = (elapsed * 2.1 + d.userData.phase) % 1;
-			d.position.set(2.55 + Math.sin(d.userData.phase * 7) * 0.45, 0.18 + Math.sin(t * Math.PI) * 0.85, -4.15 + t * 0.95);
-			d.scale.setScalar(1 - t * 0.55);
+			d.position.set(2.55 + Math.sin(d.userData.phase * 7) * 0.45, 0.18 + Math.sin(t * Math.PI) * 0.85, -4.15 + t * 0.95); d.scale.setScalar(1 - t * 0.55);
 		}
-
 		const kettleBusy = sim.workshops.getStation('kettle')?.status !== 'idle';
 		if (this.kettleBubbleSurface) this.kettleBubbleSurface.position.y = 1.41 + Math.sin(elapsed * 6) * 0.02;
 		for (const sp of this.steamPuffs) {
 			sp.visible = kettleBusy || this.currentMood !== 'sunlit';
 			const t = (elapsed * 0.55 + sp.userData.phase) % 1;
 			sp.position.set(6.4 + Math.sin(elapsed * 1.7 + sp.userData.phase) * 0.22, 1.65 + t * 1.65, -1.4 + Math.cos(elapsed * 1.3 + sp.userData.phase) * 0.18);
-			sp.scale.setScalar(0.65 + t * 0.95);
-			sp.material.opacity = (1 - t) * 0.42;
+			sp.scale.setScalar(0.65 + t * 0.95); sp.material.opacity = (1 - t) * 0.42;
 		}
-
 		for (const puff of this.smokePuffs) {
 			const t = (elapsed * 0.28 + puff.userData.phase) % 1;
 			puff.position.set(7.35 + t * 1.1 + Math.sin(elapsed + puff.userData.phase) * 0.18, 5.9 + t * 2.5, -6.7 - t * 0.4);
-			puff.scale.setScalar(0.6 + t * 1.45);
-			puff.material.opacity = (1 - t) * 0.34;
+			puff.scale.setScalar(0.6 + t * 1.45); puff.material.opacity = (1 - t) * 0.34;
 		}
-
 		this.bees.forEach((bee, i) => {
 			const d = bee.userData, a = elapsed * (2.2 + (i % 3) * 0.4) + d.angle;
-			bee.position.set(Math.cos(a) * d.radius, d.height + Math.sin(a * 2.5) * 0.18, Math.sin(a) * d.radius * 0.8);
-			bee.rotation.y = -a;
+			bee.position.set(Math.cos(a) * d.radius, d.height + Math.sin(a * 2.5) * 0.18, Math.sin(a) * d.radius * 0.8); bee.rotation.y = -a;
 		});
-
-		if (this.loomShuttle) {
-			this.loomShuttle.position.x = Math.sin(elapsed * (sim.workshops.getStation('loom')?.status === 'working' ? 5.2 : 1.4)) * 0.46;
-		}
-		for (const c of this.clouds) {
-			c.position.x += dt * c.userData.speed;
-			if (c.position.x > 32) c.position.x = -32;
-		}
+		if (this.loomShuttle) this.loomShuttle.position.x = Math.sin(elapsed * (sim.workshops.getStation('loom')?.status === 'working' ? 5.2 : 1.4)) * 0.46;
+		for (const c of this.clouds) { c.position.x += dt * c.userData.speed; if (c.position.x > 32) c.position.x = -32; }
 		if (this.rainLines.visible) {
 			const pos = this.rainLines.geometry.attributes.position, a = pos.array;
 			for (let i = 0; i < a.length; i += 6) {
